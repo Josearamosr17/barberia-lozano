@@ -1,5 +1,7 @@
 /**
- * Lógica del Panel de Administración (admin.html).
+ * Lógica del Panel del Barbero (admin.html).
+ * Incluye agendamiento rápido de citas recibidas por WhatsApp o presencial,
+ * consulta en vivo de horarios disponibles en Google Calendar y envío rápido de confirmación.
  */
 (function () {
   const API = window.BarberiaAPI;
@@ -27,6 +29,8 @@
     pinSubmitBtn: document.getElementById("pinSubmitBtn"),
     adminApp: document.getElementById("adminApp"),
     adminModeBanner: document.getElementById("adminModeBanner"),
+    quickWhatsappBookingBtn: document.getElementById("quickWhatsappBookingBtn"),
+    fabNewBooking: document.getElementById("fabNewBooking"),
     statToday: document.getElementById("statToday"),
     statUpcoming: document.getElementById("statUpcoming"),
     statRevenueToday: document.getElementById("statRevenueToday"),
@@ -52,7 +56,13 @@
     closeModalBtn: document.getElementById("closeModalBtn"),
     cancelModalBtn: document.getElementById("cancelModalBtn"),
     modalBookingForm: document.getElementById("modalBookingForm"),
-    saveModalBookingBtn: document.getElementById("saveModalBookingBtn")
+    saveModalBookingBtn: document.getElementById("saveModalBookingBtn"),
+    mQuickSlots: document.getElementById("mQuickSlots"),
+    mSlotsStatus: document.getElementById("mSlotsStatus"),
+    waConfirmBackdrop: document.getElementById("waConfirmBackdrop"),
+    waConfirmSummary: document.getElementById("waConfirmSummary"),
+    waSendClientBtn: document.getElementById("waSendClientBtn"),
+    waCloseBtn: document.getElementById("waCloseBtn")
   };
 
   // ---------- Auth ----------
@@ -81,9 +91,13 @@
       els.pinGate.classList.add("hidden");
       els.adminApp.classList.remove("hidden");
       els.logoutBtn.classList.remove("hidden");
+      els.fabNewBooking.classList.remove("hidden");
 
       renderAll();
-      if (!silent) U.showToast("Bienvenido al Panel Admin", "success");
+      if (window.location.hash === "#nueva") {
+        openBookingModal(null);
+      }
+      if (!silent) U.showToast("Bienvenido al Panel del Barbero", "success");
     } catch (err) {
       if (!silent) U.showToast(err.message || "PIN incorrecto", "error");
       throw err;
@@ -114,17 +128,17 @@
   // ---------- Render All ----------
   function renderAll() {
     const cfg = state.config;
-    els.adminBrandName.textContent = `Admin · ${cfg.businessName}`;
+    els.adminBrandName.textContent = `Panel Barbero · ${cfg.businessName}`;
 
     if (state.mode === "live") {
       els.adminModeBanner.className = "mode-banner live";
       els.adminModeBanner.innerHTML =
-        '<span>✅ <strong>Conectado a Google Calendar y Google Sheets:</strong> cualquier cambio aquí se refleja automáticamente en el calendario.</span>';
+        '<span>✅ <strong>Conectado a Google Calendar y Google Sheets:</strong> cualquier cita que agregues o modifiques aquí se sincroniza automáticamente.</span>';
       els.statSync.textContent = "Conectado ✓";
     } else {
       els.adminModeBanner.className = "mode-banner demo";
       els.adminModeBanner.innerHTML =
-        '<span>⚠️ <strong>Modo Demo Local:</strong> estás probando sin servidor. Conecta tu Google Apps Script en la pestaña <strong>Google Calendar y PIN</strong>.</span>';
+        '<span>⚠️ <strong>Modo Demo Local:</strong> conecta tu Google Apps Script en la pestaña <strong>Google Calendar y PIN</strong>.</span>';
       els.statSync.textContent = "Modo Demo";
     }
 
@@ -150,6 +164,29 @@
     els.statRevenueToday.textContent = U.formatMoney(revenueToday, state.config);
   }
 
+  function formatClientPhoneForWa(phone) {
+    const digits = U.cleanPhone(phone);
+    if (!digits) return "";
+    // Si es un celular colombiano de 10 dígitos empezando en 3, anteponer 57
+    if (digits.length === 10 && digits.startsWith("3")) {
+      return "57" + digits;
+    }
+    return digits;
+  }
+
+  function buildBarberConfirmMessage(booking) {
+    const cfg = state.config;
+    const maps = cfg.mapsUrl ? `\n📍 Ubicación: ${cfg.mapsUrl}` : "";
+    return [
+      `Hola ${booking.clientName} 👋, te confirmamos tu turno en *${cfg.businessName}*:`,
+      `✂️ Servicio: ${booking.serviceName} (${U.formatMoney(booking.price, cfg)})`,
+      `📅 Fecha: ${U.formatDatePretty(booking.date)}`,
+      `🕒 Hora: ${U.formatTime12h(booking.time)}`,
+      `🏠 Dirección: ${[cfg.address, cfg.city].filter(Boolean).join(", ")}${maps}`,
+      `\n¡Te esperamos puntual! 💈`
+    ].join("\n");
+  }
+
   // ---------- Bookings List ----------
   function getFilteredBookings() {
     const today = U.formatDateISO(new Date());
@@ -166,16 +203,12 @@
         }
 
         if (q) {
-          const hay = `${b.clientName} ${b.clientPhone} ${b.serviceName} ${b.id}`.toLowerCase();
+          const hay = `${b.clientName} ${b.clientPhone} ${b.serviceName} ${b.id} ${b.notes}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
       })
-      .sort((a, b) => {
-        const ka = `${a.date} ${a.time}`;
-        const kb = `${b.date} ${b.time}`;
-        return ka.localeCompare(kb);
-      });
+      .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
   }
 
   function renderBookings() {
@@ -188,15 +221,15 @@
     const list = getFilteredBookings();
     if (!list.length) {
       els.bookingsList.innerHTML =
-        '<div class="empty-state">No hay citas para este filtro. Puedes crear una manualmente con "+ Nueva Cita Manual".</div>';
+        '<div class="empty-state">No hay citas para este filtro. Usa <strong>"+ Agendar Cita WhatsApp"</strong> para agregar una manualmente.</div>';
       return;
     }
 
     els.bookingsList.innerHTML = list
       .map((b) => {
         const waUrl = U.buildWhatsAppUrl(
-          b.clientPhone,
-          `Hola ${b.clientName}, te escribimos de ${state.config.businessName} sobre tu cita del ${U.formatDatePretty(b.date)} a las ${U.formatTime12h(b.time)} (${b.serviceName}).`
+          formatClientPhoneForWa(b.clientPhone),
+          buildBarberConfirmMessage(b)
         );
         const calTag = b.calendarEventId ? " · 📅 En Calendar" : "";
 
@@ -216,9 +249,9 @@
               </div>
             </div>
             <div class="booking-actions">
-              <a href="${waUrl}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" title="WhatsApp">💬</a>
+              <a href="${waUrl}" target="_blank" rel="noopener" class="btn btn-success btn-sm" title="Enviar confirmación por WhatsApp">💬 Confirmar WA</a>
               <button type="button" class="btn btn-secondary btn-sm" data-edit-id="${U.escapeHtml(b.id)}">Editar</button>
-              ${b.status !== "completada" ? `<button type="button" class="btn btn-success btn-sm" data-status-id="${U.escapeHtml(b.id)}" data-next-status="completada">✓ Completar</button>` : ""}
+              ${b.status !== "completada" ? `<button type="button" class="btn btn-ghost btn-sm" data-status-id="${U.escapeHtml(b.id)}" data-next-status="completada">✓ Hecha</button>` : ""}
               ${b.status !== "cancelada" ? `<button type="button" class="btn btn-danger btn-sm" data-status-id="${U.escapeHtml(b.id)}" data-next-status="cancelada">Cancelar</button>` : ""}
               <button type="button" class="btn btn-ghost btn-sm" data-delete-id="${U.escapeHtml(b.id)}" title="Eliminar">🗑</button>
             </div>
@@ -273,7 +306,7 @@
     });
   }
 
-  // ---------- Booking Modal ----------
+  // ---------- Booking Modal with Live Free Slots ----------
   function populateModalServices(selectedId) {
     const select = document.getElementById("mService");
     select.innerHTML = state.services
@@ -287,9 +320,68 @@
     }
   }
 
+  async function loadModalQuickSlots() {
+    const dateStr = document.getElementById("mDate").value;
+    const duration = Number(document.getElementById("mDuration").value) || 30;
+    const currentTime = document.getElementById("mTime").value;
+    if (!dateStr) return;
+
+    els.mSlotsStatus.textContent = "Consultando...";
+    els.mQuickSlots.innerHTML = '<div class="muted" style="grid-column:1/-1; font-size:13px;">Buscando espacios libres...</div>';
+
+    try {
+      const res = await API.getSlots(dateStr, duration);
+      if (res.closed) {
+        els.mSlotsStatus.textContent = "Día cerrado (igual puedes forzar hora manual abajo)";
+        els.mQuickSlots.innerHTML = '<div class="muted" style="grid-column:1/-1; font-size:13px;">Este día aparece cerrado en horarios. Si deseas agendar igual, escribe la hora exacta abajo.</div>';
+        return;
+      }
+
+      const slots = res.slots || [];
+      const freeCount = slots.filter((s) => s.available).length;
+      els.mSlotsStatus.textContent = `${freeCount} libres`;
+
+      els.mQuickSlots.innerHTML = slots
+        .map((s) => {
+          const isSel = s.time === currentTime;
+          return `
+            <button type="button" class="slot-btn ${isSel ? "selected" : ""}" data-modal-time="${s.time}" ${s.available ? "" : "disabled"}>
+              ${U.formatTime12h(s.time)}
+            </button>
+          `;
+        })
+        .join("");
+
+      els.mQuickSlots.querySelectorAll("[data-modal-time]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.getElementById("mTime").value = btn.dataset.modalTime;
+          els.mQuickSlots.querySelectorAll("[data-modal-time]").forEach((b) => {
+            b.classList.toggle("selected", b === btn);
+          });
+        });
+      });
+
+      // Si es cita nueva y no hay hora válida aún, preseleccionar la primera libre
+      if (!document.getElementById("mBookingId").value) {
+        const firstFree = slots.find((s) => s.available);
+        if (firstFree) {
+          document.getElementById("mTime").value = firstFree.time;
+          els.mQuickSlots.querySelectorAll("[data-modal-time]").forEach((b) => {
+            b.classList.toggle("selected", b.dataset.modalTime === firstFree.time);
+          });
+        }
+      }
+    } catch (err) {
+      els.mSlotsStatus.textContent = "Error al consultar";
+      els.mQuickSlots.innerHTML = `<div class="muted" style="grid-column:1/-1; font-size:13px;">${U.escapeHtml(err.message)}</div>`;
+    }
+  }
+
   function openBookingModal(booking = null) {
     const isEdit = Boolean(booking);
-    els.modalTitle.textContent = isEdit ? `Editar Cita (${booking.id})` : "Nueva Cita Manual";
+    els.modalTitle.textContent = isEdit
+      ? `Editar Cita (${booking.id})`
+      : "Nueva Cita Manual (WhatsApp / Local)";
     populateModalServices(booking ? booking.serviceId : (state.services[0] && state.services[0].id));
 
     document.getElementById("mBookingId").value = isEdit ? booking.id : "";
@@ -299,6 +391,7 @@
     document.getElementById("mDate").value = isEdit ? booking.date : U.formatDateISO(new Date());
     document.getElementById("mTime").value = isEdit ? booking.time : "10:00";
     document.getElementById("mStatus").value = isEdit ? booking.status : "confirmada";
+    document.getElementById("mSource").value = isEdit ? "Web" : "WhatsApp";
     document.getElementById("mNotes").value = isEdit ? booking.notes || "" : "";
 
     const srv = state.services.find((s) => s.id === document.getElementById("mService").value);
@@ -306,10 +399,26 @@
     document.getElementById("mDuration").value = isEdit ? booking.duration : (srv ? srv.duration : 30);
 
     els.modalBackdrop.classList.remove("hidden");
+    loadModalQuickSlots();
   }
 
   function closeBookingModal() {
     els.modalBackdrop.classList.add("hidden");
+  }
+
+  function showWaConfirmationModal(booking) {
+    els.waConfirmSummary.innerHTML = `
+      <strong>${U.escapeHtml(booking.clientName)}</strong> · ${U.escapeHtml(booking.serviceName)}<br/>
+      ${U.escapeHtml(U.formatDatePretty(booking.date))} a las <strong>${U.escapeHtml(U.formatTime12h(booking.time))}</strong>
+    `;
+    const waPhone = formatClientPhoneForWa(booking.clientPhone);
+    if (waPhone) {
+      els.waSendClientBtn.href = U.buildWhatsAppUrl(waPhone, buildBarberConfirmMessage(booking));
+      els.waSendClientBtn.classList.remove("hidden");
+    } else {
+      els.waSendClientBtn.classList.add("hidden");
+    }
+    els.waConfirmBackdrop.classList.remove("hidden");
   }
 
   document.getElementById("mService").addEventListener("change", (e) => {
@@ -317,13 +426,32 @@
     if (srv) {
       document.getElementById("mPrice").value = srv.price;
       document.getElementById("mDuration").value = srv.duration;
+      loadModalQuickSlots();
     }
+  });
+
+  document.getElementById("mDate").addEventListener("change", loadModalQuickSlots);
+  document.getElementById("mDuration").addEventListener("change", loadModalQuickSlots);
+
+  document.querySelectorAll(".quick-day-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const offset = Number(btn.dataset.dayOffset) || 0;
+      document.getElementById("mDate").value = U.formatDateISO(U.addDays(new Date(), offset));
+      loadModalQuickSlots();
+    });
   });
 
   els.modalBookingForm.addEventListener("submit", async (e) => {
     e.preventDefault();
+    const isNew = !document.getElementById("mBookingId").value;
     const serviceId = document.getElementById("mService").value;
     const srv = state.services.find((s) => s.id === serviceId);
+    const source = document.getElementById("mSource").value;
+    let notes = document.getElementById("mNotes").value.trim();
+    if (isNew && source && !notes.toLowerCase().includes(source.toLowerCase())) {
+      notes = notes ? `[${source}] ${notes}` : `[Agendado vía ${source}]`;
+    }
+
     const payload = {
       id: document.getElementById("mBookingId").value || "",
       calendarEventId: document.getElementById("mCalendarEventId").value || "",
@@ -336,11 +464,11 @@
       price: Number(document.getElementById("mPrice").value) || 0,
       duration: Number(document.getElementById("mDuration").value) || 30,
       status: document.getElementById("mStatus").value,
-      notes: document.getElementById("mNotes").value.trim()
+      notes
     };
 
     els.saveModalBookingBtn.disabled = true;
-    els.saveModalBookingBtn.textContent = "Guardando...";
+    els.saveModalBookingBtn.textContent = "Guardando en Calendar...";
     try {
       const saved = await API.adminSaveBooking(state.pin, payload);
       const idx = state.bookings.findIndex((b) => b.id === saved.id);
@@ -352,12 +480,16 @@
       renderStats();
       renderBookings();
       closeBookingModal();
-      U.showToast("Cita guardada y sincronizada", "success");
+      if (isNew && saved.status !== "cancelada") {
+        showWaConfirmationModal(saved);
+      } else {
+        U.showToast("Cita actualizada y sincronizada", "success");
+      }
     } catch (err) {
       U.showToast("Error: " + err.message, "error");
     } finally {
       els.saveModalBookingBtn.disabled = false;
-      els.saveModalBookingBtn.textContent = "Guardar cita";
+      els.saveModalBookingBtn.textContent = "Guardar en Calendar";
     }
   });
 
@@ -473,15 +605,15 @@
     const order = [1, 2, 3, 4, 5, 6, 0];
     els.hoursEditor.innerHTML = order
       .map((dow) => {
-        const h = (cfg.hours || {})[String(dow)] || { open: false, start: "09:00", end: "19:00" };
+        const h = (cfg.hours || {})[String(dow)] || { open: false, start: "10:00", end: "20:00" };
         return `
           <div class="hours-editor-row" data-dow="${dow}">
             <strong>${U.DAY_NAMES[dow]}</strong>
             <label style="display:inline-flex; align-items:center; gap:6px; font-size:13px;">
               <input type="checkbox" class="hr-open" ${h.open ? "checked" : ""} /> Abierto
             </label>
-            <input type="time" class="input hr-start" value="${h.start || "09:00"}" style="padding:7px 9px;" />
-            <input type="time" class="input hr-end" value="${h.end || "19:00"}" style="padding:7px 9px;" />
+            <input type="time" class="input hr-start" value="${h.start || "10:00"}" style="padding:7px 9px;" />
+            <input type="time" class="input hr-end" value="${h.end || "20:00"}" style="padding:7px 9px;" />
           </div>
         `;
       })
@@ -494,8 +626,8 @@
     els.hoursEditor.querySelectorAll("[data-dow]").forEach((row) => {
       hours[row.dataset.dow] = {
         open: row.querySelector(".hr-open").checked,
-        start: row.querySelector(".hr-start").value || "09:00",
-        end: row.querySelector(".hr-end").value || "19:00"
+        start: row.querySelector(".hr-start").value || "10:00",
+        end: row.querySelector(".hr-end").value || "20:00"
       };
     });
 
@@ -596,6 +728,7 @@
     els.pinInput.value = "";
     els.adminApp.classList.add("hidden");
     els.logoutBtn.classList.add("hidden");
+    els.fabNewBooking.classList.add("hidden");
     els.pinGate.classList.remove("hidden");
   });
 
@@ -630,10 +763,16 @@
 
   els.refreshBtn.addEventListener("click", refreshData);
   els.newBookingBtn.addEventListener("click", () => openBookingModal(null));
+  els.quickWhatsappBookingBtn.addEventListener("click", () => openBookingModal(null));
+  els.fabNewBooking.addEventListener("click", () => openBookingModal(null));
   els.closeModalBtn.addEventListener("click", closeBookingModal);
   els.cancelModalBtn.addEventListener("click", closeBookingModal);
   els.modalBackdrop.addEventListener("click", (e) => {
     if (e.target === els.modalBackdrop) closeBookingModal();
+  });
+  els.waCloseBtn.addEventListener("click", () => els.waConfirmBackdrop.classList.add("hidden"));
+  els.waConfirmBackdrop.addEventListener("click", (e) => {
+    if (e.target === els.waConfirmBackdrop) els.waConfirmBackdrop.classList.add("hidden");
   });
 
   tryAutoLogin();
