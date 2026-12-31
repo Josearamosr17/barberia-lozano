@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Panel Barbero | Barbería Lozano</title>
+  <link rel="icon" type="image/png" href="assets/logo-lozano.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -15,13 +16,7 @@
   <div class="container container-wide">
     <header class="topbar">
       <div class="brand-mark">
-        <span class="brand-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/>
-            <line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/>
-            <line x1="8.12" y1="8.12" x2="12" y2="12"/>
-          </svg>
-        </span>
+        <img src="assets/logo-lozano.png" alt="Logo Barbería Lozano" class="brand-logo-img" />
         <div>
           <div id="adminBrandName" class="brand-title">Panel Barbero · Barbería Lozano</div>
           <div class="brand-sub">Control de citas, WhatsApp y Google Calendar</div>
@@ -35,7 +30,7 @@
 
     <!-- PIN Gate -->
     <section id="pinGate" class="card pin-gate">
-      <div class="crest-badge" aria-hidden="true">✂️</div>
+      <img src="assets/logo-lozano.png" alt="Barbería Lozano" class="pin-logo-img" />
       <h1 style="margin:0 0 6px; font-size:24px; font-family:var(--font-display); letter-spacing:0.03em; text-transform:uppercase;">Acceso Barbero</h1>
       <p class="muted" style="margin:0 0 18px; font-size:14px;">
         Ingresa tu PIN para agendar citas de WhatsApp, editar la agenda, precios y horarios.<br />
@@ -127,6 +122,9 @@
           </div>
         </div>
         <div id="servicesEditorList" class="booking-list"></div>
+        <div style="display:flex; justify-content:flex-end; margin-top:14px;">
+          <button type="button" id="saveServicesBtnBottom" class="btn btn-primary">Guardar servicios</button>
+        </div>
       </section>
 
       <!-- TAB 3: BUSINESS & HOURS -->
@@ -289,8 +287,8 @@
             </select>
           </div>
           <div class="form-field">
-            <label for="mPrice">Precio</label>
-            <input id="mPrice" type="number" min="0" step="500" class="input" required />
+            <label for="mPrice">Precio (ej. 18000 o 18.000)</label>
+            <input id="mPrice" type="text" inputmode="numeric" class="input" required />
           </div>
           <div class="form-field">
             <label for="mDuration">Duración (min)</label>
