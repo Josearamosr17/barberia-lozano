@@ -459,10 +459,16 @@
   function normalizeLegacyBranding(cfg) {
     if (!cfg || typeof cfg !== "object") return cfg;
     const out = { ...cfg };
-    if (!out.businessName || out.businessName.trim() === "Barbería Lozano") {
+    const normName = String(out.businessName || "")
+      .trim()
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+    if (!normName || normName === "barberia lozano") {
       out.businessName = "The Guetto House";
     }
-    if (!out.barberName || out.barberName.trim() === "Barbero Principal") {
+    const normBarber = String(out.barberName || "").trim().toLowerCase();
+    if (!normBarber || normBarber === "barbero principal") {
       out.barberName = "Emmanuel Lozano";
     }
     return out;
@@ -653,13 +659,13 @@
     async adminSaveConfig(pin, config) {
       if (isLiveMode()) {
         const res = await callGas("saveConfig", { pin, config }, "POST");
-        return res.config;
+        return normalizeLegacyBranding(res.config);
       }
       await this.verifyAdminPin(pin);
       const current = loadLocalConfig();
       const merged = { ...current, ...config };
       saveLocalConfig(merged);
-      return merged;
+      return normalizeLegacyBranding(merged);
     },
 
     async adminChangePin(pin, newPin) {
