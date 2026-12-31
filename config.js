@@ -12,9 +12,9 @@ window.BARBERIA_APP_CONFIG = {
 
   // Datos iniciales por defecto (editables luego desde el Panel Admin)
   DEFAULT_CONFIG: {
-    businessName: "Barbería Lozano",
+    businessName: "The Guetto House",
     tagline: "Cortes clásicos, fades precisos y barba impecable.",
-    barberName: "Barbero Principal",
+    barberName: "Emmanuel Lozano",
     phone: "573234562313",
     address: "Cra. 24d #42a-136, Asturias",
     city: "Cali, Valle del Cauca",
