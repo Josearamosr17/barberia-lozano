@@ -15,7 +15,7 @@ window.BARBERIA_APP_CONFIG = {
     businessName: "Barbería Lozano",
     tagline: "Cortes clásicos, fades precisos y barba impecable.",
     barberName: "Barbero Principal",
-    phone: "573001234567",
+    phone: "573234562313",
     address: "Cra. 24d #42a-136, Asturias",
     city: "Cali, Valle del Cauca",
     mapsUrl: "https://maps.app.goo.gl/Zawr9DG6FraCbkmYA?g_st=aw",
@@ -26,13 +26,13 @@ window.BARBERIA_APP_CONFIG = {
     advanceDays: 21,  // cuántos días hacia adelante se puede reservar
     adminPin: "1234",
     hours: {
-      "0": { open: false, start: "09:00", end: "15:00" }, // Domingo
-      "1": { open: true,  start: "09:00", end: "19:30" }, // Lunes
-      "2": { open: true,  start: "09:00", end: "19:30" }, // Martes
-      "3": { open: true,  start: "09:00", end: "19:30" }, // Miércoles
-      "4": { open: true,  start: "09:00", end: "19:30" }, // Jueves
-      "5": { open: true,  start: "09:00", end: "20:00" }, // Viernes
-      "6": { open: true,  start: "08:30", end: "20:00" }  // Sábado
+      "0": { open: false, start: "10:00", end: "20:00" }, // Domingo
+      "1": { open: true,  start: "10:00", end: "20:00" }, // Lunes
+      "2": { open: true,  start: "10:00", end: "20:00" }, // Martes
+      "3": { open: true,  start: "10:00", end: "20:00" }, // Miércoles
+      "4": { open: true,  start: "10:00", end: "20:00" }, // Jueves
+      "5": { open: true,  start: "10:00", end: "20:00" }, // Viernes
+      "6": { open: true,  start: "10:00", end: "20:00" }  // Sábado
     }
   },
 
