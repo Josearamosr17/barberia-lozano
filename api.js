@@ -101,6 +101,15 @@
     return rem ? `${h} h ${rem} min` : `${h} h`;
   }
 
+  function parsePriceInput(val) {
+    if (typeof val === "number" && Number.isFinite(val)) return Math.max(0, Math.round(val));
+    const raw = String(val || "").trim();
+    if (!raw) return 0;
+    // Soporta "18.000", "18,000", "$18.000", "18000"
+    const digitsOnly = raw.replace(/[^\d]/g, "");
+    return Number(digitsOnly) || 0;
+  }
+
   function formatMoney(amount, config) {
     const cur = (config && config.currency) || "$";
     const locale = (config && config.currencyLocale) || "es-CO";
@@ -315,11 +324,11 @@
     if (!url) throw new Error("No hay URL de Google Apps Script configurada.");
 
     if (method === "GET") {
-      const params = new URLSearchParams({ action });
+      const params = new URLSearchParams({ action, _t: String(Date.now()) });
       Object.entries(payload).forEach(([k, v]) => {
         if (v !== undefined && v !== null) params.set(k, String(v));
       });
-      const res = await fetch(`${url}?${params.toString()}`, { method: "GET" });
+      const res = await fetch(`${url}?${params.toString()}`, { method: "GET", cache: "no-store" });
       if (!res.ok) throw new Error(`Error de red (${res.status})`);
       const data = await res.json();
       if (!data.ok) throw new Error(data.error || "Error en Google Apps Script.");
@@ -568,6 +577,7 @@
     formatTime12h,
     formatDatePretty,
     formatDuration,
+    parsePriceInput,
     formatMoney,
     cleanPhone,
     buildWhatsAppUrl,
