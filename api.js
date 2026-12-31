@@ -456,6 +456,18 @@
     return data;
   }
 
+  function normalizeLegacyBranding(cfg) {
+    if (!cfg || typeof cfg !== "object") return cfg;
+    const out = { ...cfg };
+    if (!out.businessName || out.businessName.trim() === "Barbería Lozano") {
+      out.businessName = "The Guetto House";
+    }
+    if (!out.barberName || out.barberName.trim() === "Barbero Principal") {
+      out.barberName = "Emmanuel Lozano";
+    }
+    return out;
+  }
+
   // ---------- Unified API ----------
   const API = {
     isLiveMode,
@@ -467,11 +479,11 @@
         const res = await callGas("getPublicData", {}, "GET");
         return {
           mode: "live",
-          config: res.config,
+          config: normalizeLegacyBranding(res.config),
           services: res.services
         };
       }
-      const cfg = loadLocalConfig();
+      const cfg = normalizeLegacyBranding(loadLocalConfig());
       const { adminPin, ...publicCfg } = cfg;
       return {
         mode: "demo",
@@ -563,12 +575,12 @@
         const res = await callGas("getAdminData", { pin }, "POST");
         return {
           mode: "live",
-          config: res.config,
+          config: normalizeLegacyBranding(res.config),
           services: res.services || [],
           bookings: res.bookings || []
         };
       }
-      const cfg = loadLocalConfig();
+      const cfg = normalizeLegacyBranding(loadLocalConfig());
       if (String(pin) !== String(cfg.adminPin || "1234")) {
         throw new Error("PIN incorrecto.");
       }
