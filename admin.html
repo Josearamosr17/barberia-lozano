@@ -186,7 +186,33 @@
           <h3 style="margin:22px 0 8px; font-size:16px;">Horarios de atención</h3>
           <div id="hoursEditor"></div>
 
-          <div style="margin-top:18px;">
+          <!-- Vacaciones y Días No Disponibles -->
+          <div class="blocked-dates-box">
+            <h3 style="margin:0 0 4px; font-size:16px;">🏖️ Vacaciones y Días No Disponibles</h3>
+            <p class="muted" style="margin:0 0 12px; font-size:13px;">
+              Bloquea un día puntual o un rango de fechas (vacaciones, viaje, festivo) para que los clientes no puedan agendar esos días.
+            </p>
+            <div class="form-grid" style="align-items:end;">
+              <div class="form-field">
+                <label for="blkStart">Desde *</label>
+                <input id="blkStart" type="date" class="input" />
+              </div>
+              <div class="form-field">
+                <label for="blkEnd">Hasta (opcional, si son varios días)</label>
+                <input id="blkEnd" type="date" class="input" />
+              </div>
+              <div class="form-field">
+                <label for="blkReason">Motivo (visible para el cliente)</label>
+                <input id="blkReason" type="text" class="input" placeholder="Ej. Vacaciones, Festivo, Viaje" />
+              </div>
+              <div class="form-field">
+                <button type="button" id="addBlockedDateBtn" class="btn btn-secondary">+ Agregar días bloqueados</button>
+              </div>
+            </div>
+            <div id="blockedDatesList" class="blocked-list"></div>
+          </div>
+
+          <div style="margin-top:20px;">
             <button type="submit" id="saveBusinessBtn" class="btn btn-primary">Guardar configuración</button>
           </div>
         </form>
