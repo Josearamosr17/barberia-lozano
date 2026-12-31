@@ -8,7 +8,7 @@
  */
 window.BARBERIA_APP_CONFIG = {
   // Ejemplo: "https://script.google.com/macros/s/AKfycb.../exec"
-  SCRIPT_URL: "",
+  SCRIPT_URL: "https://script.google.com/macros/s/AKfycbzPfLn-Bgnb2WeNQ2jmkuFdjVKmJhtcOhy0v5sIKpU9-LogYUf6kdyryja8EJZP712C/exec",
 
   // Datos iniciales por defecto (editables luego desde el Panel Admin)
   DEFAULT_CONFIG: {
