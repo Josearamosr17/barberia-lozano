@@ -1,25 +1,25 @@
 :root {
-  --bg: #0d0e11;
-  --surface: #15171b;
+  --bg: #0c0d10;
+  --surface: rgba(21, 23, 27, 0.94);
   --surface-2: #1c1f25;
-  --surface-hover: #242830;
+  --surface-hover: #252932;
   --border: rgba(255, 255, 255, 0.09);
-  --border-strong: rgba(212, 163, 89, 0.34);
+  --border-strong: rgba(212, 163, 89, 0.36);
   --text: #f5f2eb;
-  --text-muted: #a4a8b2;
+  --text-muted: #a8acb6;
   --accent: #d4a359;
-  --accent-strong: #e8be7a;
-  --accent-soft: rgba(212, 163, 89, 0.14);
+  --accent-strong: #ebbf7a;
+  --accent-soft: rgba(212, 163, 89, 0.15);
   --accent-text: #14110b;
-  --barber-red: #c93b3b;
-  --barber-blue: #295999;
+  --barber-red: #d43838;
+  --barber-blue: #235aa6;
   --success: #34c38f;
   --success-soft: rgba(52, 195, 143, 0.15);
   --danger: #f06565;
   --danger-soft: rgba(240, 101, 101, 0.15);
   --radius: 16px;
   --radius-sm: 10px;
-  --shadow: 0 20px 48px rgba(0, 0, 0, 0.45);
+  --shadow: 0 22px 52px rgba(0, 0, 0, 0.55);
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-serif: "Playfair Display", Georgia, serif;
   --font-display: "Oswald", "Plus Jakarta Sans", sans-serif;
@@ -35,16 +35,21 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Rich Barbershop Background with Tiled Tools Pattern (Scissors, Clippers, Razor, Comb) */
 body {
   margin: 0;
   font-family: var(--font-sans);
-  background:
-    radial-gradient(circle at top right, rgba(212, 163, 89, 0.10), transparent 36%),
-    radial-gradient(circle at bottom left, rgba(201, 59, 59, 0.05), transparent 38%),
-    var(--bg);
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at 18% 15%, rgba(212, 163, 89, 0.14), transparent 36%),
+    radial-gradient(circle at 84% 28%, rgba(212, 56, 56, 0.08), transparent 34%),
+    radial-gradient(circle at 50% 88%, rgba(35, 90, 166, 0.09), transparent 40%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220' fill='none' stroke='%23d4a359' stroke-opacity='0.11' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='translate(24 22) rotate(-18)'%3E%3Ccircle cx='12' cy='12' r='6'/%3E%3Ccircle cx='12' cy='34' r='6'/%3E%3Cline x1='42' y1='6' x2='17' y2='29'/%3E%3Cline x1='42' y1='40' x2='17' y2='17'/%3E%3C/g%3E%3Cg transform='translate(132 24) rotate(14)'%3E%3Crect x='8' y='14' width='20' height='36' rx='6'/%3E%3Cpath d='M10 14V7h16v7'/%3E%3Cline x1='13' y1='7' x2='13' y2='3'/%3E%3Cline x1='18' y1='7' x2='18' y2='3'/%3E%3Cline x1='23' y1='7' x2='23' y2='3'/%3E%3Ccircle cx='18' cy='28' r='2.5'/%3E%3Cline x1='14' y1='38' x2='22' y2='38'/%3E%3C/g%3E%3Cg transform='translate(32 128) rotate(22)'%3E%3Cpath d='M6 26 L44 10 L48 18 L12 34 Z'/%3E%3Cpath d='M12 34 L42 46'/%3E%3Ccircle cx='10' cy='31' r='2'/%3E%3C/g%3E%3Cg transform='translate(138 134) rotate(-16)'%3E%3Crect x='4' y='10' width='46' height='12' rx='3'/%3E%3Cline x1='10' y1='22' x2='10' y2='32'/%3E%3Cline x1='16' y1='22' x2='16' y2='32'/%3E%3Cline x1='22' y1='22' x2='22' y2='32'/%3E%3Cline x1='28' y1='22' x2='28' y2='32'/%3E%3Cline x1='34' y1='22' x2='34' y2='32'/%3E%3Cline x1='40' y1='22' x2='40' y2='32'/%3E%3Cline x1='46' y1='22' x2='46' y2='32'/%3E%3C/g%3E%3Cpath d='M104 96 c4-6 12-6 16 0 c4 6 10 6 14 2 c-2 8-10 10-18 6 c-4-2-8-2-12 0 c-8 4-16 2-18-6 c4 4 10 4 14-2 c4-6 12-6 16 0' transform='translate(-6 4)'/%3E%3C/svg%3E");
+  background-attachment: fixed;
   color: var(--text);
   line-height: 1.5;
   min-height: 100vh;
+  overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -65,7 +70,7 @@ textarea {
   color: inherit;
 }
 
-/* Classic Barber Pole Stripe */
+/* Classic Barber Pole Top Stripe */
 .barber-pole-bar {
   height: 5px;
   width: 100%;
@@ -76,15 +81,186 @@ textarea {
     var(--barber-blue) 20px 32px,
     #f2eee6 32px 40px
   );
-  opacity: 0.92;
+  opacity: 0.95;
   position: sticky;
   top: 0;
   z-index: 60;
 }
 
+/* Side Decorative Backdrop (Twin Animated 3D Barber Poles + Tools Artwork) */
+.barber-side-decor {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+
+@keyframes barberPoleSpin {
+  from { background-position: 0 0; }
+  to   { background-position: 0 84px; }
+}
+
+.side-pole {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  opacity: 0.88;
+  filter: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.75));
+}
+
+.side-pole.left {
+  left: max(18px, calc(50% - 545px));
+}
+
+.side-pole.right {
+  right: max(18px, calc(50% - 545px));
+}
+
+.pole-finial {
+  width: 24px;
+  height: 14px;
+  border-radius: 50% 50% 4px 4px;
+  background: linear-gradient(90deg, #7c5620, #f3d299 45%, #b88438 75%, #5c3d14);
+  border: 1px solid rgba(255, 240, 200, 0.35);
+}
+
+.pole-finial.bottom {
+  border-radius: 4px 4px 50% 50%;
+}
+
+.pole-cap {
+  width: 44px;
+  height: 14px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #5e4118, #e8be7a 38%, #f9e4b7 52%, #a6742e 78%, #473010);
+  border: 1px solid rgba(255, 235, 190, 0.35);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.6);
+}
+
+.pole-glass {
+  width: 34px;
+  height: 230px;
+  position: relative;
+  overflow: hidden;
+  border-left: 1px solid rgba(255, 255, 255, 0.22);
+  border-right: 1px solid rgba(255, 255, 255, 0.14);
+  background: repeating-linear-gradient(
+    -32deg,
+    var(--barber-red) 0px,
+    var(--barber-red) 15px,
+    #f6f2ea 15px,
+    #f6f2ea 27px,
+    var(--barber-blue) 27px,
+    var(--barber-blue) 42px,
+    #f6f2ea 42px,
+    #f6f2ea 54px
+  );
+  background-size: 100% 84px;
+  animation: barberPoleSpin 4.2s linear infinite;
+}
+
+.pole-glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.45) 0%,
+    rgba(255, 255, 255, 0.32) 26%,
+    rgba(255, 255, 255, 0.06) 48%,
+    rgba(0, 0, 0, 0.52) 100%
+  );
+}
+
+/* Floating Large Barber Tool Illustrations on Left & Right */
+.side-tool {
+  position: fixed;
+  color: var(--accent);
+  opacity: 0.16;
+  filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.6));
+}
+
+.side-tool.tl {
+  top: 78px;
+  left: max(10px, calc(50% - 620px));
+  width: 118px;
+  transform: rotate(-16deg);
+}
+
+.side-tool.bl {
+  bottom: 58px;
+  left: max(12px, calc(50% - 615px));
+  width: 110px;
+  transform: rotate(14deg);
+}
+
+.side-tool.tr {
+  top: 84px;
+  right: max(10px, calc(50% - 620px));
+  width: 118px;
+  transform: rotate(18deg);
+}
+
+.side-tool.br {
+  bottom: 60px;
+  right: max(12px, calc(50% - 615px));
+  width: 112px;
+  transform: rotate(-14deg);
+}
+
+/* Mini Inline Barber Poles inside Hero (Visible on ALL devices including phones!) */
+.mini-pole {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.6));
+}
+
+.mini-pole-cap {
+  width: 20px;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #6e4b19, #f4d69e 45%, #9b6c2a 85%);
+}
+
+.mini-pole-glass {
+  width: 15px;
+  height: 54px;
+  position: relative;
+  overflow: hidden;
+  background: repeating-linear-gradient(
+    -32deg,
+    var(--barber-red) 0px,
+    var(--barber-red) 9px,
+    #f6f2ea 9px,
+    #f6f2ea 15px,
+    var(--barber-blue) 15px,
+    var(--barber-blue) 24px,
+    #f6f2ea 24px,
+    #f6f2ea 30px
+  );
+  background-size: 100% 48px;
+  animation: barberPoleSpin 3.4s linear infinite;
+}
+
+.mini-pole-glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(0,0,0,0.4), rgba(255,255,255,0.34) 30%, rgba(0,0,0,0.45));
+}
+
 .container {
+  position: relative;
+  z-index: 5;
   width: 100%;
-  max-width: 860px;
+  max-width: 840px;
   margin: 0 auto;
   padding: 18px 16px 96px;
 }
@@ -110,20 +286,20 @@ textarea {
 }
 
 .brand-icon {
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   border-radius: 12px;
   background: linear-gradient(145deg, var(--accent-strong), #9b6c2a);
   color: var(--accent-text);
   display: grid;
   place-items: center;
-  box-shadow: 0 6px 18px rgba(212, 163, 89, 0.25);
+  box-shadow: 0 6px 18px rgba(212, 163, 89, 0.28);
   flex-shrink: 0;
 }
 
 .brand-title {
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: 19px;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   line-height: 1.1;
@@ -132,7 +308,7 @@ textarea {
 .brand-sub {
   font-size: 11px;
   color: var(--text-muted);
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
 }
 
 .topbar-actions {
@@ -141,15 +317,15 @@ textarea {
   gap: 8px;
 }
 
-/* Hero Card with Barber Photo */
+/* Hero Card with Barber Photo + Twin Poles Header */
 .hero {
   background:
-    linear-gradient(108deg, rgba(13, 14, 17, 0.95) 34%, rgba(13, 14, 17, 0.78) 68%, rgba(13, 14, 17, 0.56) 100%),
+    linear-gradient(108deg, rgba(12, 13, 16, 0.94) 30%, rgba(12, 13, 16, 0.74) 66%, rgba(12, 13, 16, 0.52) 100%),
     url("assets/hero-barber.jpg") center/cover no-repeat,
     linear-gradient(160deg, #1d1f24, #14161a);
-  border: 1px solid rgba(212, 163, 89, 0.26);
+  border: 1.5px solid rgba(212, 163, 89, 0.36);
   border-radius: 22px;
-  padding: 32px 26px;
+  padding: 30px 26px;
   box-shadow: var(--shadow);
   margin-bottom: 22px;
   position: relative;
@@ -159,10 +335,17 @@ textarea {
 .hero::before {
   content: "";
   position: absolute;
-  inset: 0;
-  border-radius: 22px;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+  inset: 8px;
+  border: 1px solid rgba(212, 163, 89, 0.16);
+  border-radius: 16px;
   pointer-events: none;
+}
+
+.hero-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 10px;
 }
 
 .hero-eyebrow {
@@ -171,7 +354,7 @@ textarea {
   gap: 8px;
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--accent-strong);
   margin-bottom: 8px;
@@ -186,7 +369,7 @@ textarea {
   padding: 5px 12px;
   border-radius: 999px;
   background: rgba(52, 195, 143, 0.16);
-  border: 1px solid rgba(52, 195, 143, 0.35);
+  border: 1px solid rgba(52, 195, 143, 0.38);
   color: #6ee7b7;
   margin-bottom: 14px;
   backdrop-filter: blur(6px);
@@ -194,7 +377,7 @@ textarea {
 
 .status-pill.closed {
   background: rgba(240, 101, 101, 0.16);
-  border-color: rgba(240, 101, 101, 0.35);
+  border-color: rgba(240, 101, 101, 0.38);
   color: #fca5a5;
 }
 
@@ -208,19 +391,20 @@ textarea {
 
 .hero h1 {
   font-family: var(--font-display);
-  font-size: clamp(32px, 6vw, 48px);
-  line-height: 1.04;
-  letter-spacing: 0.04em;
+  font-size: clamp(30px, 6vw, 48px);
+  line-height: 1.03;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
-  margin: 0 0 10px;
+  margin: 0;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.5);
 }
 
 .hero-divider {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 0 0 12px;
-  color: var(--accent);
+  margin: 12px 0;
+  color: var(--accent-strong);
   font-size: 13px;
 }
 
@@ -228,7 +412,7 @@ textarea {
 .hero-divider::after {
   content: "";
   height: 1px;
-  width: 42px;
+  width: 48px;
   background: linear-gradient(90deg, var(--accent), transparent);
 }
 
@@ -238,7 +422,7 @@ textarea {
 
 .hero-subtitle {
   margin: 0 0 18px;
-  color: #d6d3cb;
+  color: #dbd7ce;
   font-size: 15px;
   max-width: 520px;
 }
@@ -248,7 +432,7 @@ textarea {
   flex-wrap: wrap;
   gap: 10px 18px;
   font-size: 13.5px;
-  color: #d0d3db;
+  color: #d7dae2;
   margin-bottom: 20px;
 }
 
@@ -268,11 +452,11 @@ textarea {
 .trust-strip {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 16px;
+  gap: 8px 18px;
   padding-top: 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
   font-size: 12.5px;
-  color: #d3cfca;
+  color: #dbd7ce;
 }
 
 .trust-item {
@@ -354,7 +538,7 @@ textarea {
 .btn-primary {
   background: linear-gradient(135deg, var(--accent-strong), var(--accent));
   color: var(--accent-text);
-  box-shadow: 0 8px 22px rgba(212, 163, 89, 0.28);
+  box-shadow: 0 8px 22px rgba(212, 163, 89, 0.3);
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -362,18 +546,18 @@ textarea {
 }
 
 .btn-secondary {
-  background: rgba(28, 31, 37, 0.92);
-  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(28, 31, 37, 0.94);
+  border-color: rgba(212, 163, 89, 0.28);
   color: var(--text);
 }
 
 .btn-secondary:hover:not(:disabled) {
   background: var(--surface-hover);
-  border-color: var(--border-strong);
+  border-color: var(--accent);
 }
 
 .btn-ghost {
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(255, 255, 255, 0.04);
   border-color: var(--border);
   color: var(--text-muted);
 }
@@ -385,7 +569,7 @@ textarea {
 
 .btn-success {
   background: var(--success-soft);
-  border-color: rgba(52, 195, 143, 0.38);
+  border-color: rgba(52, 195, 143, 0.4);
   color: #6ee7b7;
 }
 
@@ -395,7 +579,7 @@ textarea {
 
 .btn-danger {
   background: var(--danger-soft);
-  border-color: rgba(240, 101, 101, 0.38);
+  border-color: rgba(240, 101, 101, 0.4);
   color: #fca5a5;
 }
 
@@ -418,10 +602,25 @@ textarea {
 /* Section cards */
 .card {
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid rgba(212, 163, 89, 0.2);
   border-radius: var(--radius);
   padding: 22px 20px;
   margin-bottom: 18px;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.36);
+  backdrop-filter: blur(8px);
+  position: relative;
+  overflow: hidden;
+}
+
+.card-watermark {
+  position: absolute;
+  top: -12px;
+  right: -12px;
+  width: 110px;
+  height: 110px;
+  color: var(--accent);
+  opacity: 0.06;
+  pointer-events: none;
 }
 
 .card-header {
@@ -439,7 +638,7 @@ textarea {
   gap: 11px;
   margin: 0;
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: 21px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   font-weight: 600;
@@ -481,27 +680,26 @@ textarea {
 }
 
 .service-row:hover {
-  border-color: rgba(212, 163, 89, 0.45);
+  border-color: rgba(212, 163, 89, 0.48);
   background: var(--surface-hover);
 }
 
 .service-row.selected {
   border-color: var(--accent);
-  background: linear-gradient(135deg, rgba(212, 163, 89, 0.16), rgba(28, 31, 37, 0.98));
+  background: linear-gradient(135deg, rgba(212, 163, 89, 0.18), rgba(28, 31, 37, 0.98));
   box-shadow: 0 0 0 1px rgba(212, 163, 89, 0.35);
 }
 
 .service-icon-box {
-  width: 44px;
-  height: 44px;
-  border-radius: 11px;
-  background: rgba(212, 163, 89, 0.10);
-  border: 1px solid rgba(212, 163, 89, 0.25);
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: rgba(212, 163, 89, 0.12);
+  border: 1px solid rgba(212, 163, 89, 0.28);
   color: var(--accent-strong);
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  font-size: 19px;
 }
 
 .service-row.selected .service-icon-box {
@@ -529,7 +727,7 @@ textarea {
 
 .service-dots {
   flex: 1;
-  border-bottom: 1px dashed rgba(255, 255, 255, 0.16);
+  border-bottom: 1px dashed rgba(212, 163, 89, 0.25);
   min-width: 14px;
 }
 
@@ -657,7 +855,7 @@ textarea {
   margin-bottom: 12px;
 }
 
-/* Grouped Time Slots (Mañana / Tarde / Noche) */
+/* Grouped Time Slots */
 .slot-period-group {
   margin-bottom: 14px;
 }
@@ -762,8 +960,8 @@ textarea.input {
 
 /* Barber Ticket Summary */
 .ticket-box {
-  background: linear-gradient(160deg, #1f2229, #181a20);
-  border: 1px solid rgba(212, 163, 89, 0.35);
+  background: linear-gradient(160deg, #1f2229, #17191f);
+  border: 1px solid rgba(212, 163, 89, 0.38);
   border-radius: 16px;
   padding: 16px 18px;
   margin: 18px 0;
@@ -776,7 +974,7 @@ textarea.input {
   justify-content: space-between;
   padding-bottom: 10px;
   margin-bottom: 12px;
-  border-bottom: 1.5px dashed rgba(212, 163, 89, 0.35);
+  border-bottom: 1.5px dashed rgba(212, 163, 89, 0.38);
   font-family: var(--font-display);
   font-size: 14px;
   letter-spacing: 0.1em;
@@ -825,15 +1023,15 @@ textarea.input {
   right: 0;
   bottom: 0;
   z-index: 50;
-  background: rgba(21, 23, 27, 0.94);
+  background: rgba(17, 19, 23, 0.95);
   backdrop-filter: blur(12px);
-  border-top: 1px solid rgba(212, 163, 89, 0.32);
+  border-top: 1px solid rgba(212, 163, 89, 0.35);
   padding: 11px 16px;
-  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.5);
 }
 
 .sticky-bar-inner {
-  max-width: 828px;
+  max-width: 808px;
   margin: 0 auto;
   display: flex;
   align-items: center;
@@ -1122,7 +1320,7 @@ textarea.input {
   max-width: 560px;
   max-height: 92vh;
   overflow-y: auto;
-  background: var(--surface);
+  background: #15171b;
   border: 1px solid var(--border-strong);
   border-radius: 18px;
   padding: 22px;
@@ -1203,6 +1401,15 @@ textarea.input {
   text-align: center;
   font-size: 13px;
   color: var(--text-muted);
+  padding-bottom: 12px;
+}
+
+/* Hide large outer fixed poles on narrow screens; mini twin poles in Hero stay visible! */
+@media (max-width: 1020px) {
+  .side-pole,
+  .side-tool {
+    display: none;
+  }
 }
 
 @media (max-width: 640px) {
@@ -1212,7 +1419,16 @@ textarea.input {
   }
 
   .hero {
-    padding: 22px 18px;
+    padding: 22px 16px;
+  }
+
+  .hero-brand-row {
+    gap: 11px;
+  }
+
+  .mini-pole-glass {
+    height: 44px;
+    width: 13px;
   }
 
   .service-row {
