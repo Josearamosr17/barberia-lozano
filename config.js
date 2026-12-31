@@ -12,7 +12,7 @@ window.BARBERIA_APP_CONFIG = {
 
   // Datos iniciales por defecto (editables luego desde el Panel Admin)
   DEFAULT_CONFIG: {
-    businessName: "The Guetto House",
+    businessName: "The Ghetto House",
     tagline: "Cortes clásicos, fades precisos y barba impecable.",
     barberName: "Emmanuel Lozano",
     phone: "573234562313",
