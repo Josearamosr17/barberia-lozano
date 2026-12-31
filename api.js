@@ -381,9 +381,13 @@
       const srv = services.find((s) => s.id === input.serviceId);
       if (!srv) throw new Error("Servicio no encontrado.");
 
+      const duration = Number(input.duration || srv.duration || 30);
+      const price = Number(input.price != null ? input.price : srv.price || 0);
+      const serviceName = input.serviceName || srv.name;
+
       const bookings = loadLocalBookings();
       const reqStart = timeToMinutes(input.time);
-      const reqEnd = reqStart + (Number(srv.duration) || 30);
+      const reqEnd = reqStart + duration;
 
       const conflict = bookings.find((b) => {
         if (b.date !== input.date || b.status === "cancelada") return false;
@@ -399,10 +403,10 @@
         id: "BL-" + Math.floor(1000 + Math.random() * 9000),
         date: input.date,
         time: input.time,
-        duration: Number(srv.duration) || 30,
+        duration,
         serviceId: srv.id,
-        serviceName: srv.name,
-        price: Number(srv.price) || 0,
+        serviceName,
+        price,
         clientName: input.clientName.trim(),
         clientPhone: input.clientPhone.trim(),
         notes: (input.notes || "").trim(),
