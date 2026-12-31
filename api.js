@@ -146,7 +146,7 @@
     if (!raw) return "";
     const iframeMatch = raw.match(/src=["']([^"']+)["']/i);
     const candidate = iframeMatch ? iframeMatch[1] : raw;
-    if (/^https:\/\/(www\.)?google\.com\/maps\/embed/i.test(candidate)) {
+    if (/^https:\/\/(www\.|maps\.)?google\.com\/maps(\/embed|\?[^"'<>]*output=embed)/i.test(candidate)) {
       return candidate;
     }
     return "";
