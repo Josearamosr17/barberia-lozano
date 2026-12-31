@@ -1,7 +1,7 @@
 /**
  * Lógica de la página pública de turnos (index.html).
- * Carta de barbería, horarios agrupados por Mañana/Tarde/Noche,
- * ticket de reserva y barra inferior rápida para móvil.
+ * Soporta selección de múltiples servicios con lógica inteligente de combos
+ * y exclusión de servicios repetidos (ej. Corte + Barba ya incluye Perfilado de Barba).
  */
 (function () {
   const API = window.BarberiaAPI;
@@ -11,7 +11,7 @@
     mode: "demo",
     config: null,
     services: [],
-    selectedService: null,
+    selectedServices: [],
     selectedDate: "",
     selectedTime: "",
     slots: [],
@@ -32,6 +32,7 @@
     heroWhatsappBtn: document.getElementById("heroWhatsappBtn"),
     servicesCount: document.getElementById("servicesCount"),
     servicesGrid: document.getElementById("servicesGrid"),
+    selectedServicesBar: document.getElementById("selectedServicesBar"),
     datePicker: document.getElementById("datePicker"),
     dateStrip: document.getElementById("dateStrip"),
     selectedDateLabel: document.getElementById("selectedDateLabel"),
@@ -71,25 +72,87 @@
     stickyActionBtn: document.getElementById("stickyActionBtn")
   };
 
+  // ---------- Lógica inteligente de servicios y combos ----------
+  function normalizeText(str) {
+    return String(str || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+  }
+
+  /**
+   * Identifica los componentes base que cubre cada servicio:
+   * - "corte": cortes de cabello (clásico, fade, niño, etc.)
+   * - "barba": barba / perfilado de barba / afeitado / bigote
+   * - "cejas": perfilado de cejas
+   * - cualquier servicio extra personalizado conserva su propio ID y se puede combinar libremente.
+   */
+  function getServiceComponents(srv) {
+    if (Array.isArray(srv.components) && srv.components.length) {
+      return srv.components;
+    }
+    const text = normalizeText(`${srv.name || ""} ${srv.id || ""}`);
+    const comps = [];
+
+    const hasCejas = /\b(ceja|cejas)\b/.test(text);
+    const hasCorte = /\b(corte|fade|degradado|cabello|pelo|rapado)\b/.test(text);
+    const hasBarba =
+      /\b(barba|afeitado|rasurado|bigote)\b/.test(text) ||
+      (/\bperfilado\b/.test(text) && !hasCejas && !hasCorte);
+
+    if (hasCorte) comps.push("corte");
+    if (hasBarba) comps.push("barba");
+    if (hasCejas) comps.push("cejas");
+
+    if (!comps.length) {
+      comps.push(`custom:${srv.id}`);
+    }
+    return comps;
+  }
+
+  function isSubset(subArr, superArr) {
+    return subArr.every((item) => superArr.includes(item));
+  }
+
+  function hasOverlap(arrA, arrB) {
+    return arrA.some((item) => arrB.includes(item));
+  }
+
+  /**
+   * Devuelve el servicio seleccionado que ya cubre completamente a `srv`
+   * (por ejemplo, si "Corte + Barba Completa" está elegido, cubre "Perfilado de Barba" y "Corte Clásico").
+   */
+  function findCoveringSelectedService(srv) {
+    const targetComps = getServiceComponents(srv);
+    return state.selectedServices.find((sel) => {
+      if (sel.id === srv.id) return false;
+      const selComps = getServiceComponents(sel);
+      return selComps.length > targetComps.length && isSubset(targetComps, selComps);
+    }) || null;
+  }
+
+  function getSelectionTotals() {
+    const count = state.selectedServices.length;
+    const totalPrice = state.selectedServices.reduce((acc, s) => acc + (Number(s.price) || 0), 0);
+    const totalDuration = state.selectedServices.reduce((acc, s) => acc + (Number(s.duration) || 30), 0);
+    const combinedName = state.selectedServices.map((s) => s.name).join(" + ");
+    return { count, totalPrice, totalDuration, combinedName };
+  }
+
   function getServiceIcon(name) {
-    const n = String(name || "").toLowerCase();
-    // Corte + Barba: Máquina + Navaja
+    const n = normalizeText(name);
     if (n.includes("barba") && n.includes("corte")) {
       return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="14" rx="3"/><path d="M8 7V4h8v3"/><line x1="10" y1="4" x2="10" y2="2"/><line x1="14" y1="4" x2="14" y2="2"/><circle cx="12" cy="13" r="1.5"/></svg>';
     }
-    // Solo Barba: Navaja clásica
     if (n.includes("barba")) {
       return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13 L18 5 L20 9 L7 16 Z"/><path d="M7 16 L19 20"/></svg>';
     }
-    // Cejas: Hoja / Perfilado
     if (n.includes("ceja")) {
       return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="10" rx="2"/><circle cx="12" cy="12" r="2"/><line x1="8" y1="12" x2="9" y2="12"/><line x1="15" y1="12" x2="16" y2="12"/></svg>';
     }
-    // Niño: Peine
-    if (n.includes("niñ") || n.includes("nino") || n.includes("kid")) {
+    if (n.includes("nino") || n.includes("kid")) {
       return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="4" rx="1.5"/><line x1="6" y1="11" x2="6" y2="17"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/><line x1="18" y1="11" x2="18" y2="17"/></svg>';
     }
-    // Corte clásico / Fade: Tijeras de barbero
     return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>';
   }
 
@@ -101,12 +164,13 @@
       state.services = (data.services || []).filter((s) => s.active !== false);
 
       renderHeaderAndLocation();
-      renderServices();
       initDates();
 
       if (state.services.length > 0) {
-        selectService(state.services[0].id, false);
+        state.selectedServices = [state.services[0]];
       }
+      renderServices();
+      updateSummary();
       await selectDate(state.selectedDate);
     } catch (err) {
       console.error(err);
@@ -128,7 +192,7 @@
     if (state.mode === "demo") {
       els.modeBanner.className = "mode-banner demo";
       els.modeBanner.innerHTML =
-        '<span>⚠️ <strong>Modo Demo Local:</strong> conecta Google Calendar en <a href="admin.html">Panel Barbero</a>.</span>';
+        '<span>⚠️ <strong>Modo Demo Local:</strong> las citas se guardan solo en este navegador.</span>';
       els.modeBanner.classList.remove("hidden");
     } else {
       els.modeBanner.classList.add("hidden");
@@ -192,17 +256,30 @@
   }
 
   function renderServices() {
-    els.servicesCount.textContent = `${state.services.length} servicios disponibles`;
+    els.servicesCount.textContent = `${state.services.length} servicios`;
     if (!state.services.length) {
       els.servicesGrid.innerHTML = '<div class="empty-state">No hay servicios activos por el momento.</div>';
+      els.selectedServicesBar.classList.add("hidden");
       return;
     }
 
     els.servicesGrid.innerHTML = state.services
       .map((srv) => {
-        const selected = state.selectedService && state.selectedService.id === srv.id;
+        const isSelected = state.selectedServices.some((s) => s.id === srv.id);
+        const covering = !isSelected ? findCoveringSelectedService(srv) : null;
+        const rowClass = isSelected
+          ? "selected"
+          : covering
+            ? "included-in-combo"
+            : "";
+        const pillText = isSelected
+          ? "✓ Elegido"
+          : covering
+            ? "✓ Ya incluido"
+            : "+ Agregar";
+
         return `
-          <button type="button" class="service-row ${selected ? "selected" : ""}" data-service-id="${U.escapeHtml(srv.id)}">
+          <button type="button" class="service-row ${rowClass}" data-service-id="${U.escapeHtml(srv.id)}">
             <div class="service-icon-box" aria-hidden="true">${getServiceIcon(srv.name)}</div>
             <div class="service-body">
               <div class="service-top-line">
@@ -211,10 +288,14 @@
                 <span class="service-price">${U.escapeHtml(U.formatMoney(srv.price, state.config))}</span>
               </div>
               <div class="service-bottom-line">
-                <span class="service-desc">${U.escapeHtml(srv.description || "")}</span>
+                <span class="service-desc">
+                  ${covering
+                    ? `Incluido en <strong>${U.escapeHtml(covering.name)}</strong>`
+                    : U.escapeHtml(srv.description || "")}
+                </span>
                 <span class="service-badges">
                   <span class="service-duration">⏱ ${Number(srv.duration) || 30} min</span>
-                  <span class="service-check-pill">${selected ? "✓ Elegido" : "Elegir"}</span>
+                  <span class="service-check-pill">${pillText}</span>
                 </span>
               </div>
             </div>
@@ -224,22 +305,137 @@
       .join("");
 
     els.servicesGrid.querySelectorAll(".service-row").forEach((btn) => {
-      btn.addEventListener("click", () => selectService(btn.dataset.serviceId, true));
+      btn.addEventListener("click", () => toggleService(btn.dataset.serviceId));
+    });
+
+    renderSelectedServicesBar();
+  }
+
+  function renderSelectedServicesBar() {
+    const totals = getSelectionTotals();
+    if (!totals.count) {
+      els.selectedServicesBar.classList.add("hidden");
+      return;
+    }
+
+    const chips = state.selectedServices
+      .map(
+        (s) => `
+        <span class="selected-chip">
+          ${U.escapeHtml(s.name)}
+          <button type="button" class="selected-chip-remove" data-remove-srv="${U.escapeHtml(s.id)}" aria-label="Quitar ${U.escapeHtml(s.name)}">✕</button>
+        </span>
+      `
+      )
+      .join("");
+
+    els.selectedServicesBar.innerHTML = `
+      <div class="selected-chips">${chips}</div>
+      <div class="selected-totals">
+        Total: ${U.escapeHtml(U.formatMoney(totals.totalPrice, state.config))} · ⏱ ${totals.totalDuration} min
+      </div>
+    `;
+    els.selectedServicesBar.classList.remove("hidden");
+
+    els.selectedServicesBar.querySelectorAll("[data-remove-srv]").forEach((btn) => {
+      btn.addEventListener("click", () => toggleService(btn.dataset.removeSrv));
     });
   }
 
-  async function selectService(serviceId, userTriggered = false) {
+  /**
+   * Intenta combinar automáticamente servicios individuales en un combo del menú
+   * si el combo cubre exactamente esas partes y sale igual o más económico
+   * (ej. Corte Clásico $25k + Barba $18k -> Corte + Barba Completa $40k).
+   */
+  function tryAutoUpgradeToCombo() {
+    if (state.selectedServices.length < 2) return null;
+
+    const combos = state.services.filter((s) => getServiceComponents(s).length >= 2);
+    for (const combo of combos) {
+      if (state.selectedServices.some((s) => s.id === combo.id)) continue;
+      const comboComps = getServiceComponents(combo);
+
+      // Buscar servicios seleccionados cuyas piezas formen exactamente el combo
+      const matching = state.selectedServices.filter((sel) => {
+        const sc = getServiceComponents(sel);
+        return sc.length < comboComps.length && isSubset(sc, comboComps);
+      });
+
+      const unionComps = Array.from(
+        new Set(matching.reduce((acc, s) => acc.concat(getServiceComponents(s)), []))
+      );
+
+      if (matching.length >= 2 && isSubset(comboComps, unionComps)) {
+        const sumParts = matching.reduce((acc, s) => acc + (Number(s.price) || 0), 0);
+        if ((Number(combo.price) || 0) <= sumParts) {
+          const remaining = state.selectedServices.filter(
+            (sel) => !matching.some((m) => m.id === sel.id)
+          );
+          state.selectedServices = [combo, ...remaining];
+          return combo;
+        }
+      }
+    }
+    return null;
+  }
+
+  async function toggleService(serviceId) {
     const srv = state.services.find((s) => s.id === serviceId);
     if (!srv) return;
-    state.selectedService = srv;
+
+    const alreadyIdx = state.selectedServices.findIndex((s) => s.id === srv.id);
+
+    // 1) Si ya estaba elegido -> quitarlo
+    if (alreadyIdx >= 0) {
+      state.selectedServices.splice(alreadyIdx, 1);
+      state.selectedTime = "";
+      renderServices();
+      updateSummary();
+      await loadSlotsForCurrentSelection();
+      return;
+    }
+
+    const newComps = getServiceComponents(srv);
+
+    // 2) Si ya está cubierto por un combo seleccionado (ej. Corte+Barba ya incluye Barba/Corte)
+    const covering = findCoveringSelectedService(srv);
+    if (covering) {
+      U.showToast(`«${srv.name}» ya está incluido en «${covering.name}».`, "info");
+      return;
+    }
+
+    // 3) Si el nuevo servicio reemplaza a otro(s) del mismo tipo o es un combo que engloba partes elegidas
+    const conflicting = state.selectedServices.filter((sel) =>
+      hasOverlap(newComps, getServiceComponents(sel))
+    );
+
+    if (conflicting.length > 0) {
+      state.selectedServices = state.selectedServices.filter(
+        (sel) => !conflicting.some((c) => c.id === sel.id)
+      );
+      state.selectedServices.push(srv);
+
+      if (newComps.length > 1) {
+        U.showToast(`Actualizado a «${srv.name}» (ya incluye ${newComps.join(" y ")}).`, "info");
+      } else {
+        U.showToast(`Cambiado de «${conflicting[0].name}» a «${srv.name}».`, "info");
+      }
+    } else {
+      // 4) Compatible: se suma a los servicios seleccionados
+      state.selectedServices.push(srv);
+
+      // 5) Si al combinar forman un combo del menú más económico, aplicarlo automáticamente
+      const upgraded = tryAutoUpgradeToCombo();
+      if (upgraded) {
+        U.showToast(`✨ Aplicamos el combo «${upgraded.name}» (mejor precio).`, "success");
+      }
+    }
+
     state.selectedTime = "";
     renderServices();
     updateSummary();
     if (state.selectedDate) {
       await loadSlotsForCurrentSelection();
-    }
-    if (userTriggered) {
-      document.getElementById("paso-horario").scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }
 
@@ -354,13 +550,20 @@
   }
 
   async function loadSlotsForCurrentSelection() {
-    if (!state.selectedDate || !state.selectedService) return;
+    const totals = getSelectionTotals();
+    if (!totals.count) {
+      els.slotsStatus.textContent = "Elige al menos un servicio";
+      els.slotsGrid.innerHTML = '<div class="empty-state">Selecciona arriba uno o varios servicios para ver los horarios disponibles.</div>';
+      return;
+    }
+    if (!state.selectedDate) return;
+
     state.loadingSlots = true;
-    els.slotsStatus.textContent = "Consultando agenda...";
+    els.slotsStatus.textContent = `Consultando cupos (${totals.totalDuration} min)...`;
     els.slotsGrid.innerHTML = '<div class="empty-state">Buscando horarios libres...</div>';
 
     try {
-      const res = await API.getSlots(state.selectedDate, state.selectedService.duration);
+      const res = await API.getSlots(state.selectedDate, totals.totalDuration);
       state.slots = res.slots || [];
       if (res.closed) {
         els.slotsStatus.textContent = "Cerrado este día";
@@ -370,8 +573,8 @@
 
       const freeCount = state.slots.filter((s) => s.available).length;
       els.slotsStatus.textContent = freeCount
-        ? `${freeCount} turnos disponibles`
-        : "Sin cupos libres este día";
+        ? `${freeCount} turnos libres (${totals.totalDuration} min)`
+        : "Sin cupos libres para esa duración";
 
       if (!state.slots.length) {
         els.slotsGrid.innerHTML = '<div class="empty-state">No hay horarios disponibles para este día.</div>';
@@ -388,10 +591,10 @@
   }
 
   function updateSummary() {
-    const srv = state.selectedService;
-    els.sumService.textContent = srv ? srv.name : "Sin seleccionar";
-    els.sumDuration.textContent = srv ? `${srv.duration} min` : "—";
-    els.sumPrice.textContent = srv ? U.formatMoney(srv.price, state.config) : "—";
+    const totals = getSelectionTotals();
+    els.sumService.textContent = totals.count ? totals.combinedName : "Sin seleccionar";
+    els.sumDuration.textContent = totals.count ? `${totals.totalDuration} min` : "—";
+    els.sumPrice.textContent = totals.count ? U.formatMoney(totals.totalPrice, state.config) : "—";
 
     if (state.selectedDate && state.selectedTime) {
       els.sumDateTime.textContent = `${U.formatDatePretty(state.selectedDate)} · ${U.formatTime12h(state.selectedTime)}`;
@@ -401,19 +604,20 @@
       els.sumDateTime.textContent = "Sin seleccionar";
     }
 
-    const ready = Boolean(srv && state.selectedDate && state.selectedTime);
+    const ready = Boolean(totals.count > 0 && state.selectedDate && state.selectedTime);
     els.submitBookingBtn.disabled = !ready;
 
     // Sticky Bar
     const confirming = !els.confirmationView.classList.contains("hidden");
-    if (srv && !confirming) {
+    if (totals.count > 0 && !confirming) {
       els.stickyBar.classList.remove("hidden");
-      els.stickyTitle.textContent = `${srv.name} · ${U.formatMoney(srv.price, state.config)}`;
+      const labelCount = totals.count > 1 ? `(${totals.count} servicios) ` : "";
+      els.stickyTitle.textContent = `${labelCount}${U.formatMoney(totals.totalPrice, state.config)} · ${totals.totalDuration} min`;
       if (ready) {
         els.stickySub.textContent = `${U.formatDatePretty(state.selectedDate)} · ${U.formatTime12h(state.selectedTime)}`;
         els.stickyActionBtn.textContent = "Ir a confirmar →";
       } else {
-        els.stickySub.textContent = "Ahora elige tu fecha y hora";
+        els.stickySub.textContent = totals.combinedName;
         els.stickyActionBtn.textContent = "Elegir hora →";
       }
     } else {
@@ -436,8 +640,9 @@
 
   els.bookingForm.addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (!state.selectedService || !state.selectedDate || !state.selectedTime) {
-      U.showToast("Selecciona servicio, fecha y hora primero.", "error");
+    const totals = getSelectionTotals();
+    if (!totals.count || !state.selectedDate || !state.selectedTime) {
+      U.showToast("Selecciona al menos un servicio, fecha y hora primero.", "error");
       return;
     }
 
@@ -453,7 +658,11 @@
 
     try {
       const booking = await API.createBooking({
-        serviceId: state.selectedService.id,
+        serviceId: state.selectedServices[0].id,
+        serviceIds: state.selectedServices.map((s) => s.id),
+        serviceName: totals.combinedName,
+        price: totals.totalPrice,
+        duration: totals.totalDuration,
         date: state.selectedDate,
         time: state.selectedTime,
         clientName: name,
@@ -489,7 +698,7 @@
         `Hola ${cfg.businessName}, acabo de reservar mi turno:`,
         `• Código: ${booking.id}`,
         `• Nombre: ${booking.clientName}`,
-        `• Servicio: ${booking.serviceName} (${U.formatMoney(booking.price, cfg)})`,
+        `• Servicio(s): ${booking.serviceName} (${U.formatMoney(booking.price, cfg)})`,
         `• Fecha: ${U.formatDatePretty(booking.date)}`,
         `• Hora: ${U.formatTime12h(booking.time)}`
       ].join("\n");
