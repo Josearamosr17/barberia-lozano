@@ -294,7 +294,7 @@
                     : U.escapeHtml(srv.description || "")}
                 </span>
                 <span class="service-badges">
-                  <span class="service-duration">⏱ ${Number(srv.duration) || 30} min</span>
+                  <span class="service-duration">⏱ ${U.escapeHtml(U.formatDuration(srv.duration || 30))}</span>
                   <span class="service-check-pill">${pillText}</span>
                 </span>
               </div>
@@ -332,7 +332,7 @@
     els.selectedServicesBar.innerHTML = `
       <div class="selected-chips">${chips}</div>
       <div class="selected-totals">
-        Total: ${U.escapeHtml(U.formatMoney(totals.totalPrice, state.config))} · ⏱ ${totals.totalDuration} min
+        Total: ${U.escapeHtml(U.formatMoney(totals.totalPrice, state.config))} · ⏱ ${U.escapeHtml(U.formatDuration(totals.totalDuration))}
       </div>
     `;
     els.selectedServicesBar.classList.remove("hidden");
@@ -559,7 +559,7 @@
     if (!state.selectedDate) return;
 
     state.loadingSlots = true;
-    els.slotsStatus.textContent = `Consultando cupos (${totals.totalDuration} min)...`;
+    els.slotsStatus.textContent = `Consultando cupos (${U.formatDuration(totals.totalDuration)})...`;
     els.slotsGrid.innerHTML = '<div class="empty-state">Buscando horarios libres...</div>';
 
     try {
@@ -573,7 +573,7 @@
 
       const freeCount = state.slots.filter((s) => s.available).length;
       els.slotsStatus.textContent = freeCount
-        ? `${freeCount} turnos libres (${totals.totalDuration} min)`
+        ? `${freeCount} turnos libres (${U.formatDuration(totals.totalDuration)})`
         : "Sin cupos libres para esa duración";
 
       if (!state.slots.length) {
@@ -593,7 +593,7 @@
   function updateSummary() {
     const totals = getSelectionTotals();
     els.sumService.textContent = totals.count ? totals.combinedName : "Sin seleccionar";
-    els.sumDuration.textContent = totals.count ? `${totals.totalDuration} min` : "—";
+    els.sumDuration.textContent = totals.count ? U.formatDuration(totals.totalDuration) : "—";
     els.sumPrice.textContent = totals.count ? U.formatMoney(totals.totalPrice, state.config) : "—";
 
     if (state.selectedDate && state.selectedTime) {
@@ -612,7 +612,7 @@
     if (totals.count > 0 && !confirming) {
       els.stickyBar.classList.remove("hidden");
       const labelCount = totals.count > 1 ? `(${totals.count} servicios) ` : "";
-      els.stickyTitle.textContent = `${labelCount}${U.formatMoney(totals.totalPrice, state.config)} · ${totals.totalDuration} min`;
+      els.stickyTitle.textContent = `${labelCount}${U.formatMoney(totals.totalPrice, state.config)} · ${U.formatDuration(totals.totalDuration)}`;
       if (ready) {
         els.stickySub.textContent = `${U.formatDatePretty(state.selectedDate)} · ${U.formatTime12h(state.selectedTime)}`;
         els.stickyActionBtn.textContent = "Ir a confirmar →";
@@ -685,7 +685,7 @@
     const cfg = state.config;
     els.confId.textContent = booking.id;
     els.confClient.textContent = `${booking.clientName} (${booking.clientPhone})`;
-    els.confService.textContent = `${booking.serviceName} (${booking.duration} min)`;
+    els.confService.textContent = `${booking.serviceName} (${U.formatDuration(booking.duration)})`;
     els.confDate.textContent = U.formatDatePretty(booking.date);
     els.confTime.textContent = U.formatTime12h(booking.time);
     els.confPrice.textContent = U.formatMoney(booking.price, cfg);
