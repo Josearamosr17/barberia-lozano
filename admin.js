@@ -1,0 +1,640 @@
+/**
+ * Lógica del Panel de Administración (admin.html).
+ */
+(function () {
+  const API = window.BarberiaAPI;
+  const U = window.BarberiaUtils;
+
+  const SESSION_PIN_KEY = "barberia_admin_session_pin";
+
+  const state = {
+    pin: "",
+    mode: "demo",
+    config: null,
+    services: [],
+    bookings: [],
+    filterRange: "upcoming",
+    filterDate: "",
+    filterSearch: ""
+  };
+
+  const els = {
+    adminBrandName: document.getElementById("adminBrandName"),
+    logoutBtn: document.getElementById("logoutBtn"),
+    pinGate: document.getElementById("pinGate"),
+    pinForm: document.getElementById("pinForm"),
+    pinInput: document.getElementById("pinInput"),
+    pinSubmitBtn: document.getElementById("pinSubmitBtn"),
+    adminApp: document.getElementById("adminApp"),
+    adminModeBanner: document.getElementById("adminModeBanner"),
+    statToday: document.getElementById("statToday"),
+    statUpcoming: document.getElementById("statUpcoming"),
+    statRevenueToday: document.getElementById("statRevenueToday"),
+    statSync: document.getElementById("statSync"),
+    filterDate: document.getElementById("filterDate"),
+    filterSearch: document.getElementById("filterSearch"),
+    refreshBtn: document.getElementById("refreshBtn"),
+    newBookingBtn: document.getElementById("newBookingBtn"),
+    bookingsList: document.getElementById("bookingsList"),
+    addServiceBtn: document.getElementById("addServiceBtn"),
+    saveServicesBtn: document.getElementById("saveServicesBtn"),
+    servicesEditorList: document.getElementById("servicesEditorList"),
+    businessForm: document.getElementById("businessForm"),
+    hoursEditor: document.getElementById("hoursEditor"),
+    scriptUrlInput: document.getElementById("scriptUrlInput"),
+    testScriptBtn: document.getElementById("testScriptBtn"),
+    saveScriptBtn: document.getElementById("saveScriptBtn"),
+    clearScriptBtn: document.getElementById("clearScriptBtn"),
+    changePinForm: document.getElementById("changePinForm"),
+    newPinInput: document.getElementById("newPinInput"),
+    modalBackdrop: document.getElementById("bookingModalBackdrop"),
+    modalTitle: document.getElementById("bookingModalTitle"),
+    closeModalBtn: document.getElementById("closeModalBtn"),
+    cancelModalBtn: document.getElementById("cancelModalBtn"),
+    modalBookingForm: document.getElementById("modalBookingForm"),
+    saveModalBookingBtn: document.getElementById("saveModalBookingBtn")
+  };
+
+  // ---------- Auth ----------
+  async function tryAutoLogin() {
+    const savedPin = sessionStorage.getItem(SESSION_PIN_KEY);
+    if (!savedPin) return;
+    try {
+      await loginWithPin(savedPin, true);
+    } catch {
+      sessionStorage.removeItem(SESSION_PIN_KEY);
+    }
+  }
+
+  async function loginWithPin(pin, silent = false) {
+    els.pinSubmitBtn.disabled = true;
+    els.pinSubmitBtn.textContent = "Verificando...";
+    try {
+      const data = await API.getAdminData(pin);
+      state.pin = pin;
+      state.mode = data.mode;
+      state.config = data.config;
+      state.services = data.services || [];
+      state.bookings = data.bookings || [];
+      sessionStorage.setItem(SESSION_PIN_KEY, pin);
+
+      els.pinGate.classList.add("hidden");
+      els.adminApp.classList.remove("hidden");
+      els.logoutBtn.classList.remove("hidden");
+
+      renderAll();
+      if (!silent) U.showToast("Bienvenido al Panel Admin", "success");
+    } catch (err) {
+      if (!silent) U.showToast(err.message || "PIN incorrecto", "error");
+      throw err;
+    } finally {
+      els.pinSubmitBtn.disabled = false;
+      els.pinSubmitBtn.textContent = "Entrar al Panel";
+    }
+  }
+
+  async function refreshData() {
+    if (!state.pin) return;
+    els.refreshBtn.disabled = true;
+    try {
+      const data = await API.getAdminData(state.pin);
+      state.mode = data.mode;
+      state.config = data.config;
+      state.services = data.services || [];
+      state.bookings = data.bookings || [];
+      renderAll();
+      U.showToast("Agenda actualizada", "success");
+    } catch (err) {
+      U.showToast("Error al actualizar: " + err.message, "error");
+    } finally {
+      els.refreshBtn.disabled = false;
+    }
+  }
+
+  // ---------- Render All ----------
+  function renderAll() {
+    const cfg = state.config;
+    els.adminBrandName.textContent = `Admin · ${cfg.businessName}`;
+
+    if (state.mode === "live") {
+      els.adminModeBanner.className = "mode-banner live";
+      els.adminModeBanner.innerHTML =
+        '<span>✅ <strong>Conectado a Google Calendar y Google Sheets:</strong> cualquier cambio aquí se refleja automáticamente en el calendario.</span>';
+      els.statSync.textContent = "Conectado ✓";
+    } else {
+      els.adminModeBanner.className = "mode-banner demo";
+      els.adminModeBanner.innerHTML =
+        '<span>⚠️ <strong>Modo Demo Local:</strong> estás probando sin servidor. Conecta tu Google Apps Script en la pestaña <strong>Google Calendar y PIN</strong>.</span>';
+      els.statSync.textContent = "Modo Demo";
+    }
+
+    renderStats();
+    renderBookings();
+    renderServicesEditor();
+    renderBusinessForm();
+    els.scriptUrlInput.value = API.getScriptUrl();
+  }
+
+  function renderStats() {
+    const today = U.formatDateISO(new Date());
+    const todayActive = state.bookings.filter(
+      (b) => b.date === today && b.status !== "cancelada"
+    );
+    const upcoming = state.bookings.filter(
+      (b) => b.date >= today && b.status === "confirmada"
+    );
+    const revenueToday = todayActive.reduce((acc, b) => acc + (Number(b.price) || 0), 0);
+
+    els.statToday.textContent = String(todayActive.length);
+    els.statUpcoming.textContent = String(upcoming.length);
+    els.statRevenueToday.textContent = U.formatMoney(revenueToday, state.config);
+  }
+
+  // ---------- Bookings List ----------
+  function getFilteredBookings() {
+    const today = U.formatDateISO(new Date());
+    const q = state.filterSearch.trim().toLowerCase();
+
+    return state.bookings
+      .filter((b) => {
+        if (state.filterDate) {
+          if (b.date !== state.filterDate) return false;
+        } else if (state.filterRange === "today") {
+          if (b.date !== today) return false;
+        } else if (state.filterRange === "upcoming") {
+          if (b.date < today) return false;
+        }
+
+        if (q) {
+          const hay = `${b.clientName} ${b.clientPhone} ${b.serviceName} ${b.id}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        const ka = `${a.date} ${a.time}`;
+        const kb = `${b.date} ${b.time}`;
+        return ka.localeCompare(kb);
+      });
+  }
+
+  function renderBookings() {
+    document.querySelectorAll(".filter-range-btn").forEach((btn) => {
+      const active = !state.filterDate && btn.dataset.range === state.filterRange;
+      btn.classList.toggle("btn-primary", active);
+      btn.classList.toggle("btn-secondary", !active);
+    });
+
+    const list = getFilteredBookings();
+    if (!list.length) {
+      els.bookingsList.innerHTML =
+        '<div class="empty-state">No hay citas para este filtro. Puedes crear una manualmente con "+ Nueva Cita Manual".</div>';
+      return;
+    }
+
+    els.bookingsList.innerHTML = list
+      .map((b) => {
+        const waUrl = U.buildWhatsAppUrl(
+          b.clientPhone,
+          `Hola ${b.clientName}, te escribimos de ${state.config.businessName} sobre tu cita del ${U.formatDatePretty(b.date)} a las ${U.formatTime12h(b.time)} (${b.serviceName}).`
+        );
+        const calTag = b.calendarEventId ? " · 📅 En Calendar" : "";
+
+        return `
+          <article class="booking-item">
+            <div class="booking-main">
+              <div class="booking-time-badge">
+                <span>${U.formatDatePretty(b.date)}</span>
+                <span>•</span>
+                <span>${U.formatTime12h(b.time)} (${b.duration} min)</span>
+                <span class="badge badge-${U.escapeHtml(b.status)}">${U.escapeHtml(b.status)}</span>
+              </div>
+              <div class="booking-client">${U.escapeHtml(b.clientName)} <span class="muted" style="font-weight:500; font-size:14px;">· ${U.escapeHtml(b.clientPhone)}</span></div>
+              <div class="booking-meta">
+                ✂️ ${U.escapeHtml(b.serviceName)} · <strong>${U.escapeHtml(U.formatMoney(b.price, state.config))}</strong> · Código ${U.escapeHtml(b.id)}${calTag}
+                ${b.notes ? `<br/>📝 ${U.escapeHtml(b.notes)}` : ""}
+              </div>
+            </div>
+            <div class="booking-actions">
+              <a href="${waUrl}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" title="WhatsApp">💬</a>
+              <button type="button" class="btn btn-secondary btn-sm" data-edit-id="${U.escapeHtml(b.id)}">Editar</button>
+              ${b.status !== "completada" ? `<button type="button" class="btn btn-success btn-sm" data-status-id="${U.escapeHtml(b.id)}" data-next-status="completada">✓ Completar</button>` : ""}
+              ${b.status !== "cancelada" ? `<button type="button" class="btn btn-danger btn-sm" data-status-id="${U.escapeHtml(b.id)}" data-next-status="cancelada">Cancelar</button>` : ""}
+              <button type="button" class="btn btn-ghost btn-sm" data-delete-id="${U.escapeHtml(b.id)}" title="Eliminar">🗑</button>
+            </div>
+          </article>
+        `;
+      })
+      .join("");
+
+    els.bookingsList.querySelectorAll("[data-edit-id]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const b = state.bookings.find((x) => x.id === btn.dataset.editId);
+        if (b) openBookingModal(b);
+      });
+    });
+
+    els.bookingsList.querySelectorAll("[data-status-id]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const b = state.bookings.find((x) => x.id === btn.dataset.statusId);
+        if (!b) return;
+        const nextStatus = btn.dataset.nextStatus;
+        btn.disabled = true;
+        try {
+          const updated = await API.adminSaveBooking(state.pin, { ...b, status: nextStatus });
+          const idx = state.bookings.findIndex((x) => x.id === b.id);
+          if (idx >= 0) state.bookings[idx] = updated;
+          renderStats();
+          renderBookings();
+          U.showToast(`Cita marcada como ${nextStatus}`, "success");
+        } catch (err) {
+          U.showToast("Error: " + err.message, "error");
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    });
+
+    els.bookingsList.querySelectorAll("[data-delete-id]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const id = btn.dataset.deleteId;
+        if (!confirm("¿Eliminar esta cita permanentemente (también se borrará de Google Calendar)?")) return;
+        btn.disabled = true;
+        try {
+          await API.adminDeleteBooking(state.pin, id);
+          state.bookings = state.bookings.filter((x) => x.id !== id);
+          renderStats();
+          renderBookings();
+          U.showToast("Cita eliminada", "success");
+        } catch (err) {
+          U.showToast("Error al eliminar: " + err.message, "error");
+        }
+      });
+    });
+  }
+
+  // ---------- Booking Modal ----------
+  function populateModalServices(selectedId) {
+    const select = document.getElementById("mService");
+    select.innerHTML = state.services
+      .map(
+        (s) =>
+          `<option value="${U.escapeHtml(s.id)}">${U.escapeHtml(s.name)} (${U.formatMoney(s.price, state.config)} · ${s.duration} min)</option>`
+      )
+      .join("");
+    if (selectedId && state.services.some((s) => s.id === selectedId)) {
+      select.value = selectedId;
+    }
+  }
+
+  function openBookingModal(booking = null) {
+    const isEdit = Boolean(booking);
+    els.modalTitle.textContent = isEdit ? `Editar Cita (${booking.id})` : "Nueva Cita Manual";
+    populateModalServices(booking ? booking.serviceId : (state.services[0] && state.services[0].id));
+
+    document.getElementById("mBookingId").value = isEdit ? booking.id : "";
+    document.getElementById("mCalendarEventId").value = isEdit ? booking.calendarEventId || "" : "";
+    document.getElementById("mClientName").value = isEdit ? booking.clientName : "";
+    document.getElementById("mClientPhone").value = isEdit ? booking.clientPhone : "";
+    document.getElementById("mDate").value = isEdit ? booking.date : U.formatDateISO(new Date());
+    document.getElementById("mTime").value = isEdit ? booking.time : "10:00";
+    document.getElementById("mStatus").value = isEdit ? booking.status : "confirmada";
+    document.getElementById("mNotes").value = isEdit ? booking.notes || "" : "";
+
+    const srv = state.services.find((s) => s.id === document.getElementById("mService").value);
+    document.getElementById("mPrice").value = isEdit ? booking.price : (srv ? srv.price : 25000);
+    document.getElementById("mDuration").value = isEdit ? booking.duration : (srv ? srv.duration : 30);
+
+    els.modalBackdrop.classList.remove("hidden");
+  }
+
+  function closeBookingModal() {
+    els.modalBackdrop.classList.add("hidden");
+  }
+
+  document.getElementById("mService").addEventListener("change", (e) => {
+    const srv = state.services.find((s) => s.id === e.target.value);
+    if (srv) {
+      document.getElementById("mPrice").value = srv.price;
+      document.getElementById("mDuration").value = srv.duration;
+    }
+  });
+
+  els.modalBookingForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const serviceId = document.getElementById("mService").value;
+    const srv = state.services.find((s) => s.id === serviceId);
+    const payload = {
+      id: document.getElementById("mBookingId").value || "",
+      calendarEventId: document.getElementById("mCalendarEventId").value || "",
+      clientName: document.getElementById("mClientName").value.trim(),
+      clientPhone: document.getElementById("mClientPhone").value.trim(),
+      serviceId,
+      serviceName: srv ? srv.name : "Servicio",
+      date: document.getElementById("mDate").value,
+      time: document.getElementById("mTime").value,
+      price: Number(document.getElementById("mPrice").value) || 0,
+      duration: Number(document.getElementById("mDuration").value) || 30,
+      status: document.getElementById("mStatus").value,
+      notes: document.getElementById("mNotes").value.trim()
+    };
+
+    els.saveModalBookingBtn.disabled = true;
+    els.saveModalBookingBtn.textContent = "Guardando...";
+    try {
+      const saved = await API.adminSaveBooking(state.pin, payload);
+      const idx = state.bookings.findIndex((b) => b.id === saved.id);
+      if (idx >= 0) {
+        state.bookings[idx] = saved;
+      } else {
+        state.bookings.push(saved);
+      }
+      renderStats();
+      renderBookings();
+      closeBookingModal();
+      U.showToast("Cita guardada y sincronizada", "success");
+    } catch (err) {
+      U.showToast("Error: " + err.message, "error");
+    } finally {
+      els.saveModalBookingBtn.disabled = false;
+      els.saveModalBookingBtn.textContent = "Guardar cita";
+    }
+  });
+
+  // ---------- Services Editor ----------
+  function renderServicesEditor() {
+    if (!state.services.length) {
+      els.servicesEditorList.innerHTML = '<div class="empty-state">No hay servicios. Agrega uno nuevo.</div>';
+      return;
+    }
+
+    els.servicesEditorList.innerHTML = state.services
+      .map(
+        (s, idx) => `
+        <div class="booking-item" data-srv-idx="${idx}" style="display:block;">
+          <div class="form-grid">
+            <div class="form-field">
+              <label>Nombre del servicio</label>
+              <input type="text" class="input srv-name" value="${U.escapeHtml(s.name)}" />
+            </div>
+            <div class="form-field">
+              <label>Descripción corta</label>
+              <input type="text" class="input srv-desc" value="${U.escapeHtml(s.description || "")}" />
+            </div>
+            <div class="form-field">
+              <label>Precio</label>
+              <input type="number" min="0" step="500" class="input srv-price" value="${Number(s.price) || 0}" />
+            </div>
+            <div class="form-field">
+              <label>Duración (minutos)</label>
+              <input type="number" min="10" max="240" step="5" class="input srv-duration" value="${Number(s.duration) || 30}" />
+            </div>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
+            <label style="display:inline-flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
+              <input type="checkbox" class="srv-active" ${s.active !== false ? "checked" : ""} />
+              Visible para clientes
+            </label>
+            <button type="button" class="btn btn-danger btn-sm srv-remove">Eliminar</button>
+          </div>
+        </div>
+      `
+      )
+      .join("");
+
+    els.servicesEditorList.querySelectorAll(".srv-remove").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.closest("[data-srv-idx]").dataset.srvIdx);
+        state.services.splice(idx, 1);
+        renderServicesEditor();
+      });
+    });
+  }
+
+  function collectServicesFromDom() {
+    const rows = els.servicesEditorList.querySelectorAll("[data-srv-idx]");
+    return Array.from(rows).map((row, idx) => {
+      const prev = state.services[idx] || {};
+      return {
+        id: prev.id || "srv-" + Date.now() + "-" + idx,
+        name: row.querySelector(".srv-name").value.trim() || "Servicio",
+        description: row.querySelector(".srv-desc").value.trim(),
+        price: Number(row.querySelector(".srv-price").value) || 0,
+        duration: Number(row.querySelector(".srv-duration").value) || 30,
+        active: row.querySelector(".srv-active").checked
+      };
+    });
+  }
+
+  els.addServiceBtn.addEventListener("click", () => {
+    state.services = collectServicesFromDom();
+    state.services.push({
+      id: "srv-" + Date.now(),
+      name: "Nuevo servicio",
+      description: "",
+      price: 25000,
+      duration: 30,
+      active: true
+    });
+    renderServicesEditor();
+  });
+
+  els.saveServicesBtn.addEventListener("click", async () => {
+    const updated = collectServicesFromDom();
+    els.saveServicesBtn.disabled = true;
+    els.saveServicesBtn.textContent = "Guardando...";
+    try {
+      state.services = await API.adminSaveServices(state.pin, updated);
+      renderServicesEditor();
+      U.showToast("Servicios y precios guardados", "success");
+    } catch (err) {
+      U.showToast("Error: " + err.message, "error");
+    } finally {
+      els.saveServicesBtn.disabled = false;
+      els.saveServicesBtn.textContent = "Guardar servicios";
+    }
+  });
+
+  // ---------- Business Config & Hours ----------
+  function renderBusinessForm() {
+    const cfg = state.config;
+    document.getElementById("cfgBusinessName").value = cfg.businessName || "";
+    document.getElementById("cfgBarberName").value = cfg.barberName || "";
+    document.getElementById("cfgTagline").value = cfg.tagline || "";
+    document.getElementById("cfgPhone").value = cfg.phone || "";
+    document.getElementById("cfgCurrency").value = cfg.currency || "$";
+    document.getElementById("cfgAddress").value = cfg.address || "";
+    document.getElementById("cfgCity").value = cfg.city || "";
+    document.getElementById("cfgMapsUrl").value = cfg.mapsUrl || "";
+    document.getElementById("cfgMapsEmbedUrl").value = cfg.mapsEmbedUrl || "";
+    document.getElementById("cfgSlotInterval").value = String(cfg.slotInterval || 30);
+    document.getElementById("cfgAdvanceDays").value = String(cfg.advanceDays || 21);
+
+    const order = [1, 2, 3, 4, 5, 6, 0];
+    els.hoursEditor.innerHTML = order
+      .map((dow) => {
+        const h = (cfg.hours || {})[String(dow)] || { open: false, start: "09:00", end: "19:00" };
+        return `
+          <div class="hours-editor-row" data-dow="${dow}">
+            <strong>${U.DAY_NAMES[dow]}</strong>
+            <label style="display:inline-flex; align-items:center; gap:6px; font-size:13px;">
+              <input type="checkbox" class="hr-open" ${h.open ? "checked" : ""} /> Abierto
+            </label>
+            <input type="time" class="input hr-start" value="${h.start || "09:00"}" style="padding:7px 9px;" />
+            <input type="time" class="input hr-end" value="${h.end || "19:00"}" style="padding:7px 9px;" />
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  els.businessForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const hours = {};
+    els.hoursEditor.querySelectorAll("[data-dow]").forEach((row) => {
+      hours[row.dataset.dow] = {
+        open: row.querySelector(".hr-open").checked,
+        start: row.querySelector(".hr-start").value || "09:00",
+        end: row.querySelector(".hr-end").value || "19:00"
+      };
+    });
+
+    const newCfg = {
+      businessName: document.getElementById("cfgBusinessName").value.trim(),
+      barberName: document.getElementById("cfgBarberName").value.trim(),
+      tagline: document.getElementById("cfgTagline").value.trim(),
+      phone: document.getElementById("cfgPhone").value.trim(),
+      currency: document.getElementById("cfgCurrency").value.trim() || "$",
+      currencyLocale: state.config.currencyLocale || "es-CO",
+      address: document.getElementById("cfgAddress").value.trim(),
+      city: document.getElementById("cfgCity").value.trim(),
+      mapsUrl: document.getElementById("cfgMapsUrl").value.trim(),
+      mapsEmbedUrl: U.extractMapsEmbedSrc(document.getElementById("cfgMapsEmbedUrl").value),
+      slotInterval: Number(document.getElementById("cfgSlotInterval").value) || 30,
+      advanceDays: Number(document.getElementById("cfgAdvanceDays").value) || 21,
+      hours
+    };
+
+    const btn = document.getElementById("saveBusinessBtn");
+    btn.disabled = true;
+    btn.textContent = "Guardando...";
+    try {
+      state.config = await API.adminSaveConfig(state.pin, newCfg);
+      renderAll();
+      U.showToast("Datos del negocio y horarios guardados", "success");
+    } catch (err) {
+      U.showToast("Error: " + err.message, "error");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Guardar configuración";
+    }
+  });
+
+  // ---------- Calendar Connection & PIN ----------
+  els.testScriptBtn.addEventListener("click", async () => {
+    els.testScriptBtn.disabled = true;
+    try {
+      const res = await API.testConnection(els.scriptUrlInput.value);
+      U.showToast(`¡Conexión exitosa! Calendario: ${res.calendarName || "Principal"}`, "success");
+    } catch (err) {
+      U.showToast("No se pudo conectar: " + err.message, "error");
+    } finally {
+      els.testScriptBtn.disabled = false;
+    }
+  });
+
+  els.saveScriptBtn.addEventListener("click", async () => {
+    const url = els.scriptUrlInput.value.trim();
+    if (!url) {
+      U.showToast("Pega primero la URL del Google Apps Script.", "error");
+      return;
+    }
+    try {
+      await API.testConnection(url);
+      API.setScriptUrlOverride(url);
+      U.showToast("URL guardada. Recargando datos en vivo...", "success");
+      await refreshData();
+    } catch (err) {
+      U.showToast("URL inválida o sin permisos: " + err.message, "error");
+    }
+  });
+
+  els.clearScriptBtn.addEventListener("click", async () => {
+    API.setScriptUrlOverride("");
+    els.scriptUrlInput.value = API.getScriptUrl();
+    await refreshData();
+    U.showToast("Cambiado a Modo Demo Local", "info");
+  });
+
+  els.changePinForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const newPin = els.newPinInput.value.trim();
+    if (newPin.length < 4) {
+      U.showToast("El PIN debe tener al menos 4 caracteres.", "error");
+      return;
+    }
+    try {
+      await API.adminChangePin(state.pin, newPin);
+      state.pin = newPin;
+      sessionStorage.setItem(SESSION_PIN_KEY, newPin);
+      els.newPinInput.value = "";
+      U.showToast("PIN actualizado correctamente", "success");
+    } catch (err) {
+      U.showToast("Error al cambiar PIN: " + err.message, "error");
+    }
+  });
+
+  // ---------- UI Events ----------
+  els.pinForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    await loginWithPin(els.pinInput.value.trim());
+  });
+
+  els.logoutBtn.addEventListener("click", () => {
+    sessionStorage.removeItem(SESSION_PIN_KEY);
+    state.pin = "";
+    els.pinInput.value = "";
+    els.adminApp.classList.add("hidden");
+    els.logoutBtn.classList.add("hidden");
+    els.pinGate.classList.remove("hidden");
+  });
+
+  document.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.tab;
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      ["bookings", "services", "business", "calendar"].forEach((id) => {
+        document.getElementById(`tab-${id}`).classList.toggle("hidden", id !== target);
+      });
+    });
+  });
+
+  document.querySelectorAll(".filter-range-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.filterDate = "";
+      els.filterDate.value = "";
+      state.filterRange = btn.dataset.range;
+      renderBookings();
+    });
+  });
+
+  els.filterDate.addEventListener("change", (e) => {
+    state.filterDate = e.target.value;
+    renderBookings();
+  });
+
+  els.filterSearch.addEventListener("input", (e) => {
+    state.filterSearch = e.target.value;
+    renderBookings();
+  });
+
+  els.refreshBtn.addEventListener("click", refreshData);
+  els.newBookingBtn.addEventListener("click", () => openBookingModal(null));
+  els.closeModalBtn.addEventListener("click", closeBookingModal);
+  els.cancelModalBtn.addEventListener("click", closeBookingModal);
+  els.modalBackdrop.addEventListener("click", (e) => {
+    if (e.target === els.modalBackdrop) closeBookingModal();
+  });
+
+  tryAutoLogin();
+})();
