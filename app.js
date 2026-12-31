@@ -139,21 +139,10 @@
     return { count, totalPrice, totalDuration, combinedName };
   }
 
-  function getServiceIcon(name) {
-    const n = normalizeText(name);
-    if (n.includes("barba") && n.includes("corte")) {
-      return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="14" rx="3"/><path d="M8 7V4h8v3"/><line x1="10" y1="4" x2="10" y2="2"/><line x1="14" y1="4" x2="14" y2="2"/><circle cx="12" cy="13" r="1.5"/></svg>';
-    }
-    if (n.includes("barba")) {
-      return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13 L18 5 L20 9 L7 16 Z"/><path d="M7 16 L19 20"/></svg>';
-    }
-    if (n.includes("ceja")) {
-      return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="10" rx="2"/><circle cx="12" cy="12" r="2"/><line x1="8" y1="12" x2="9" y2="12"/><line x1="15" y1="12" x2="16" y2="12"/></svg>';
-    }
-    if (n.includes("nino") || n.includes("kid")) {
-      return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="4" rx="1.5"/><line x1="6" y1="11" x2="6" y2="17"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/><line x1="18" y1="11" x2="18" y2="17"/></svg>';
-    }
-    return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>';
+  function getServiceIcon(srv) {
+    const iconMap = (state.config && state.config.serviceIcons) || {};
+    const iconId = iconMap[srv.id] || srv.icon || "";
+    return U.renderBarberIcon(iconId, srv.name);
   }
 
   async function init() {
@@ -199,8 +188,13 @@
     }
 
     const now = new Date();
+    const todayIso = U.formatDateISO(now);
+    const blockedToday = U.getBlockedDateInfo(todayIso, cfg);
     const todayCfg = (cfg.hours || {})[String(now.getDay())];
-    if (todayCfg && todayCfg.open) {
+    if (blockedToday) {
+      els.openStatusPill.classList.add("closed");
+      els.openStatusText.textContent = `Cerrado hoy (${blockedToday.reason}) · Puedes reservar otro día`;
+    } else if (todayCfg && todayCfg.open) {
       const nowMin = now.getHours() * 60 + now.getMinutes();
       const openMin = U.timeToMinutes(todayCfg.start);
       const closeMin = U.timeToMinutes(todayCfg.end);
@@ -280,7 +274,7 @@
 
         return `
           <button type="button" class="service-row ${rowClass}" data-service-id="${U.escapeHtml(srv.id)}">
-            <div class="service-icon-box" aria-hidden="true">${getServiceIcon(srv.name)}</div>
+            <div class="service-icon-box" aria-hidden="true">${getServiceIcon(srv)}</div>
             <div class="service-body">
               <div class="service-top-line">
                 <span class="service-name">${U.escapeHtml(srv.name)}</span>
@@ -449,11 +443,13 @@
     els.datePicker.max = maxStr;
 
     let firstOpen = minStr;
-    for (let i = 0; i <= 7; i++) {
+    for (let i = 0; i <= maxDays; i++) {
       const d = U.addDays(today, i);
+      const iso = U.formatDateISO(d);
       const dayCfg = (state.config.hours || {})[String(d.getDay())];
-      if (dayCfg && dayCfg.open) {
-        firstOpen = U.formatDateISO(d);
+      const blocked = U.getBlockedDateInfo(iso, state.config);
+      if (dayCfg && dayCfg.open && !blocked) {
+        firstOpen = iso;
         break;
       }
     }
@@ -471,15 +467,22 @@
       const d = U.addDays(today, i);
       const iso = U.formatDateISO(d);
       const dayCfg = (state.config.hours || {})[String(d.getDay())];
-      const closed = !dayCfg || !dayCfg.open;
+      const blocked = U.getBlockedDateInfo(iso, state.config);
+      const closed = !dayCfg || !dayCfg.open || Boolean(blocked);
       const selected = iso === state.selectedDate;
       const topLabel = i === 0 ? "Hoy" : i === 1 ? "Mañana" : U.DAY_SHORT[d.getDay()];
+      const bottomLabel = blocked
+        ? "No disp."
+        : !dayCfg || !dayCfg.open
+          ? "Cerrado"
+          : U.MONTH_SHORT[d.getMonth()];
+      const titleAttr = blocked ? ` title="${U.escapeHtml(blocked.reason)}"` : "";
 
       html.push(`
-        <button type="button" class="date-chip ${selected ? "selected" : ""}" data-date="${iso}" ${closed ? "disabled" : ""}>
+        <button type="button" class="date-chip ${selected ? "selected" : ""}" data-date="${iso}"${titleAttr} ${closed ? "disabled" : ""}>
           <div class="date-chip-day">${topLabel}</div>
           <div class="date-chip-num">${d.getDate()}</div>
-          <div class="date-chip-mon">${closed ? "Cerrado" : U.MONTH_SHORT[d.getMonth()]}</div>
+          <div class="date-chip-mon">${bottomLabel}</div>
         </button>
       `);
     }
@@ -557,6 +560,14 @@
       return;
     }
     if (!state.selectedDate) return;
+
+    const blockedInfo = U.getBlockedDateInfo(state.selectedDate, state.config);
+    if (blockedInfo) {
+      state.slots = [];
+      els.slotsStatus.textContent = blockedInfo.reason || "Día no disponible";
+      els.slotsGrid.innerHTML = `<div class="empty-state">🏖️ No hay atención este día (<strong>${U.escapeHtml(blockedInfo.reason)}</strong>). Por favor elige otra fecha.</div>`;
+      return;
+    }
 
     state.loadingSlots = true;
     els.slotsStatus.textContent = `Consultando cupos (${U.formatDuration(totals.totalDuration)})...`;
