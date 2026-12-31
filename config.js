@@ -1,0 +1,81 @@
+/**
+ * Configuración global de Barbería Lozano.
+ *
+ * Una vez crees tu Google Apps Script (ver README.md),
+ * pega aquí la URL de la Web App entre las comillas.
+ * Mientras esté vacía, la página funcionará en Modo Demostración (localStorage)
+ * para que puedas probar todo de inmediato.
+ */
+window.BARBERIA_APP_CONFIG = {
+  // Ejemplo: "https://script.google.com/macros/s/AKfycb.../exec"
+  SCRIPT_URL: "",
+
+  // Datos iniciales por defecto (editables luego desde el Panel Admin)
+  DEFAULT_CONFIG: {
+    businessName: "Barbería Lozano",
+    tagline: "Cortes clásicos, fades precisos y barba impecable.",
+    barberName: "Barbero Principal",
+    phone: "573001234567",
+    address: "Calle 10 # 25-40, Local 2",
+    city: "Cali, Colombia",
+    mapsUrl: "https://maps.google.com/?q=Barberia+Lozano",
+    mapsEmbedUrl: "",
+    currency: "$",
+    currencyLocale: "es-CO",
+    slotInterval: 30, // minutos entre horarios disponibles
+    advanceDays: 21,  // cuántos días hacia adelante se puede reservar
+    adminPin: "1234",
+    hours: {
+      "0": { open: false, start: "09:00", end: "15:00" }, // Domingo
+      "1": { open: true,  start: "09:00", end: "19:30" }, // Lunes
+      "2": { open: true,  start: "09:00", end: "19:30" }, // Martes
+      "3": { open: true,  start: "09:00", end: "19:30" }, // Miércoles
+      "4": { open: true,  start: "09:00", end: "19:30" }, // Jueves
+      "5": { open: true,  start: "09:00", end: "20:00" }, // Viernes
+      "6": { open: true,  start: "08:30", end: "20:00" }  // Sábado
+    }
+  },
+
+  DEFAULT_SERVICES: [
+    {
+      id: "srv-corte",
+      name: "Corte Clásico / Fade",
+      description: "Asesoría, corte a tijera o máquina, perfilado y lavado.",
+      price: 25000,
+      duration: 30,
+      active: true
+    },
+    {
+      id: "srv-corte-barba",
+      name: "Corte + Barba Completa",
+      description: "Corte personalizado + diseño de barba con toalla caliente.",
+      price: 40000,
+      duration: 60,
+      active: true
+    },
+    {
+      id: "srv-barba",
+      name: "Perfilado y Diseño de Barba",
+      description: "Afeitado con navaja, hidratación y bálsamo.",
+      price: 18000,
+      duration: 30,
+      active: true
+    },
+    {
+      id: "srv-nino",
+      name: "Corte Niño",
+      description: "Corte cómodo y rápido para menores de 12 años.",
+      price: 20000,
+      duration: 30,
+      active: true
+    },
+    {
+      id: "srv-cejas",
+      name: "Perfilado de Cejas",
+      description: "Limpieza natural con navaja o cuchilla.",
+      price: 8000,
+      duration: 15,
+      active: true
+    }
+  ]
+};
