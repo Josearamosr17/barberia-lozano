@@ -93,6 +93,14 @@
     return `${DAY_NAMES[d.getDay()]} ${d.getDate()} de ${MONTH_SHORT[d.getMonth()]} ${d.getFullYear()}`;
   }
 
+  function formatDuration(minutes) {
+    const m = Math.max(0, Number(minutes) || 0);
+    if (m < 60) return `${m} min`;
+    const h = Math.floor(m / 60);
+    const rem = m % 60;
+    return rem ? `${h} h ${rem} min` : `${h} h`;
+  }
+
   function formatMoney(amount, config) {
     const cur = (config && config.currency) || "$";
     const locale = (config && config.currencyLocale) || "es-CO";
@@ -559,6 +567,7 @@
     minutesToTime,
     formatTime12h,
     formatDatePretty,
+    formatDuration,
     formatMoney,
     cleanPhone,
     buildWhatsAppUrl,
