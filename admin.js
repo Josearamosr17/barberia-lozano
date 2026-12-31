@@ -45,6 +45,11 @@
     servicesEditorList: document.getElementById("servicesEditorList"),
     businessForm: document.getElementById("businessForm"),
     hoursEditor: document.getElementById("hoursEditor"),
+    blkStart: document.getElementById("blkStart"),
+    blkEnd: document.getElementById("blkEnd"),
+    blkReason: document.getElementById("blkReason"),
+    addBlockedDateBtn: document.getElementById("addBlockedDateBtn"),
+    blockedDatesList: document.getElementById("blockedDatesList"),
     scriptUrlInput: document.getElementById("scriptUrlInput"),
     testScriptBtn: document.getElementById("testScriptBtn"),
     saveScriptBtn: document.getElementById("saveScriptBtn"),
@@ -493,17 +498,29 @@
     }
   });
 
-  // ---------- Services Editor ----------
+  // ---------- Services Editor (with 14 Barber Icons Picker) ----------
   function renderServicesEditor() {
     if (!state.services.length) {
       els.servicesEditorList.innerHTML = '<div class="empty-state">No hay servicios. Agrega uno nuevo.</div>';
       return;
     }
 
+    const iconMap = (state.config && state.config.serviceIcons) || {};
+
     els.servicesEditorList.innerHTML = state.services
-      .map(
-        (s, idx) => `
-        <div class="booking-item" data-srv-idx="${idx}" style="display:block;">
+      .map((s, idx) => {
+        const selectedIcon = s.icon || iconMap[s.id] || U.inferIconId(s.name);
+        const pickerButtons = U.BARBER_ICONS.map(
+          (ic) => `
+            <button type="button" class="icon-pick-btn ${ic.id === selectedIcon ? "selected" : ""}" data-icon-id="${ic.id}" title="${U.escapeHtml(ic.label)}">
+              ${ic.svg}
+              <span>${U.escapeHtml(ic.label)}</span>
+            </button>
+          `
+        ).join("");
+
+        return `
+        <div class="booking-item" data-srv-idx="${idx}" data-selected-icon="${U.escapeHtml(selectedIcon)}" style="display:block;">
           <div class="form-grid">
             <div class="form-field">
               <label>Nombre del servicio</label>
@@ -522,7 +539,11 @@
               <input type="number" min="10" max="240" step="5" class="input srv-duration" value="${Number(s.duration) || 30}" />
             </div>
           </div>
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
+
+          <span class="icon-picker-label">Ícono de barbería para este servicio</span>
+          <div class="icon-picker-grid">${pickerButtons}</div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px;">
             <label style="display:inline-flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
               <input type="checkbox" class="srv-active" ${s.active !== false ? "checked" : ""} />
               Visible para clientes
@@ -530,9 +551,22 @@
             <button type="button" class="btn btn-danger btn-sm srv-remove">Eliminar</button>
           </div>
         </div>
-      `
-      )
+      `;
+      })
       .join("");
+
+    els.servicesEditorList.querySelectorAll(".icon-pick-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const card = btn.closest("[data-srv-idx]");
+        const idx = Number(card.dataset.srvIdx);
+        const iconId = btn.dataset.iconId;
+        card.dataset.selectedIcon = iconId;
+        if (state.services[idx]) state.services[idx].icon = iconId;
+        card.querySelectorAll(".icon-pick-btn").forEach((b) => {
+          b.classList.toggle("selected", b === btn);
+        });
+      });
+    });
 
     els.servicesEditorList.querySelectorAll(".srv-remove").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -547,13 +581,15 @@
     const rows = els.servicesEditorList.querySelectorAll("[data-srv-idx]");
     return Array.from(rows).map((row, idx) => {
       const prev = state.services[idx] || {};
+      const name = row.querySelector(".srv-name").value.trim() || "Servicio";
       return {
         id: prev.id || "srv-" + Date.now() + "-" + idx,
-        name: row.querySelector(".srv-name").value.trim() || "Servicio",
+        name,
         description: row.querySelector(".srv-desc").value.trim(),
         price: U.parsePriceInput(row.querySelector(".srv-price").value),
         duration: Number(row.querySelector(".srv-duration").value) || 30,
-        active: row.querySelector(".srv-active").checked
+        active: row.querySelector(".srv-active").checked,
+        icon: row.dataset.selectedIcon || U.inferIconId(name)
       };
     });
   }
@@ -564,9 +600,10 @@
       id: "srv-" + Date.now(),
       name: "Nuevo servicio",
       description: "",
-      price: 25000,
-      duration: 30,
-      active: true
+      price: 18000,
+      duration: 60,
+      active: true,
+      icon: "scissors"
     });
     renderServicesEditor();
   });
@@ -579,9 +616,17 @@
       b.textContent = "Guardando...";
     });
     try {
-      state.services = await API.adminSaveServices(state.pin, updated);
+      const saved = await API.adminSaveServices(state.pin, updated);
+      // Guardar también el mapa de íconos en Config para persistencia garantizada en Google Sheets
+      const serviceIcons = {};
+      updated.forEach((s, i) => {
+        const realId = (saved[i] && saved[i].id) || s.id;
+        if (s.icon) serviceIcons[realId] = s.icon;
+      });
+      state.config = await API.adminSaveConfig(state.pin, { serviceIcons });
+      state.services = saved.map((s) => ({ ...s, icon: serviceIcons[s.id] || U.inferIconId(s.name) }));
       renderServicesEditor();
-      U.showToast("✅ Servicios y precios guardados en vivo", "success");
+      U.showToast("✅ Servicios, precios e íconos guardados en vivo", "success");
     } catch (err) {
       U.showToast("Error al guardar servicios: " + err.message, "error");
     } finally {
@@ -629,7 +674,92 @@
         `;
       })
       .join("");
+
+    renderBlockedDatesList();
   }
+
+  function renderBlockedDatesList() {
+    const list = Array.isArray(state.config && state.config.blockedDates)
+      ? state.config.blockedDates
+      : [];
+
+    if (!list.length) {
+      els.blockedDatesList.innerHTML =
+        '<div class="muted" style="font-size:13px;">No tienes vacaciones ni días bloqueados configurados.</div>';
+      return;
+    }
+
+    const sorted = [...list].sort((a, b) => String(a.start).localeCompare(String(b.start)));
+    els.blockedDatesList.innerHTML = sorted
+      .map((item) => {
+        const rangeLabel =
+          item.end && item.end !== item.start
+            ? `${U.formatDatePretty(item.start)} → ${U.formatDatePretty(item.end)}`
+            : U.formatDatePretty(item.start);
+        return `
+          <div class="blocked-item">
+            <div>
+              <strong>🏖️ ${U.escapeHtml(rangeLabel)}</strong>
+              <div class="muted" style="font-size:12.5px;">${U.escapeHtml(item.reason || "No disponible")}</div>
+            </div>
+            <button type="button" class="btn btn-danger btn-sm" data-remove-blk="${U.escapeHtml(item.id)}">Quitar</button>
+          </div>
+        `;
+      })
+      .join("");
+
+    els.blockedDatesList.querySelectorAll("[data-remove-blk]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const id = btn.dataset.removeBlk;
+        const nextList = (state.config.blockedDates || []).filter((x) => x.id !== id);
+        btn.disabled = true;
+        try {
+          state.config = await API.adminSaveConfig(state.pin, { blockedDates: nextList });
+          renderBlockedDatesList();
+          U.showToast("Fecha desbloqueada", "success");
+        } catch (err) {
+          U.showToast("Error: " + err.message, "error");
+          btn.disabled = false;
+        }
+      });
+    });
+  }
+
+  els.addBlockedDateBtn.addEventListener("click", async () => {
+    const start = els.blkStart.value;
+    const end = els.blkEnd.value || start;
+    const reason = (els.blkReason.value || "").trim() || "Vacaciones / No disponible";
+
+    if (!start) {
+      U.showToast("Elige al menos la fecha «Desde».", "error");
+      return;
+    }
+    if (end < start) {
+      U.showToast("La fecha «Hasta» no puede ser anterior a «Desde».", "error");
+      return;
+    }
+
+    const nextList = [
+      ...(Array.isArray(state.config.blockedDates) ? state.config.blockedDates : []),
+      { id: "blk-" + Date.now(), start, end, reason }
+    ];
+
+    els.addBlockedDateBtn.disabled = true;
+    els.addBlockedDateBtn.textContent = "Guardando...";
+    try {
+      state.config = await API.adminSaveConfig(state.pin, { blockedDates: nextList });
+      els.blkStart.value = "";
+      els.blkEnd.value = "";
+      els.blkReason.value = "";
+      renderBlockedDatesList();
+      U.showToast("✅ Días bloqueados guardados en vivo", "success");
+    } catch (err) {
+      U.showToast("Error: " + err.message, "error");
+    } finally {
+      els.addBlockedDateBtn.disabled = false;
+      els.addBlockedDateBtn.textContent = "+ Agregar días bloqueados";
+    }
+  });
 
   els.businessForm.addEventListener("submit", async (e) => {
     e.preventDefault();
