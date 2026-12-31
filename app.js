@@ -36,6 +36,7 @@
     datePicker: document.getElementById("datePicker"),
     dateStrip: document.getElementById("dateStrip"),
     selectedDateLabel: document.getElementById("selectedDateLabel"),
+    dateUnavailableBadge: document.getElementById("dateUnavailableBadge"),
     slotsStatus: document.getElementById("slotsStatus"),
     slotsGrid: document.getElementById("slotsGrid"),
     bookingFlow: document.getElementById("bookingFlow"),
@@ -493,12 +494,45 @@
     });
   }
 
+  function getDateUnavailableReason(dateStr) {
+    if (!dateStr || !state.config) return null;
+    const blocked = U.getBlockedDateInfo(dateStr, state.config);
+    if (blocked) {
+      return { type: "blocked", detail: blocked.reason || "Vacaciones / No disponible" };
+    }
+    const d = U.parseDateISO(dateStr);
+    const dayCfg = (state.config.hours || {})[String(d.getDay())];
+    if (!dayCfg || !dayCfg.open) {
+      const dayLabel = U.DAY_NAMES[d.getDay()].toLowerCase();
+      const pluralDay = dayLabel.endsWith("s") ? dayLabel : `${dayLabel}s`;
+      return { type: "closed", detail: `No atendemos los ${pluralDay}` };
+    }
+    return null;
+  }
+
+  function updateDateAvailabilityBadge() {
+    const unavail = getDateUnavailableReason(state.selectedDate);
+    if (unavail) {
+      els.dateUnavailableBadge.textContent =
+        unavail.type === "blocked"
+          ? `⛔ FECHA NO DISPONIBLE PARA SELECCIONAR (${unavail.detail})`
+          : "⛔ FECHA NO DISPONIBLE PARA SELECCIONAR";
+      els.dateUnavailableBadge.classList.remove("hidden");
+      els.datePicker.classList.add("input-error");
+    } else {
+      els.dateUnavailableBadge.classList.add("hidden");
+      els.datePicker.classList.remove("input-error");
+    }
+    return unavail;
+  }
+
   async function selectDate(dateStr) {
     if (!dateStr) return;
     state.selectedDate = dateStr;
     state.selectedTime = "";
     els.datePicker.value = dateStr;
     els.selectedDateLabel.textContent = U.formatDatePretty(dateStr);
+    updateDateAvailabilityBadge();
     renderDateStrip();
     updateSummary();
     await loadSlotsForCurrentSelection();
@@ -553,19 +587,20 @@
   }
 
   async function loadSlotsForCurrentSelection() {
+    if (!state.selectedDate) return;
+
+    const unavail = updateDateAvailabilityBadge();
+    if (unavail) {
+      state.slots = [];
+      els.slotsStatus.textContent = unavail.detail;
+      els.slotsGrid.innerHTML = `<div class="empty-state unavailable">⛔ <strong>Fecha no disponible para seleccionar:</strong> ${U.escapeHtml(unavail.detail)}. Por favor elige otro día.</div>`;
+      return;
+    }
+
     const totals = getSelectionTotals();
     if (!totals.count) {
       els.slotsStatus.textContent = "Elige al menos un servicio";
       els.slotsGrid.innerHTML = '<div class="empty-state">Selecciona arriba uno o varios servicios para ver los horarios disponibles.</div>';
-      return;
-    }
-    if (!state.selectedDate) return;
-
-    const blockedInfo = U.getBlockedDateInfo(state.selectedDate, state.config);
-    if (blockedInfo) {
-      state.slots = [];
-      els.slotsStatus.textContent = blockedInfo.reason || "Día no disponible";
-      els.slotsGrid.innerHTML = `<div class="empty-state">🏖️ No hay atención este día (<strong>${U.escapeHtml(blockedInfo.reason)}</strong>). Por favor elige otra fecha.</div>`;
       return;
     }
 
@@ -607,15 +642,22 @@
     els.sumDuration.textContent = totals.count ? U.formatDuration(totals.totalDuration) : "—";
     els.sumPrice.textContent = totals.count ? U.formatMoney(totals.totalPrice, state.config) : "—";
 
-    if (state.selectedDate && state.selectedTime) {
+    const unavail = getDateUnavailableReason(state.selectedDate);
+    if (unavail) {
+      els.sumDateTime.textContent = "Fecha no disponible — elige otro día";
+      els.sumDateTime.style.color = "#ff7b7b";
+    } else if (state.selectedDate && state.selectedTime) {
       els.sumDateTime.textContent = `${U.formatDatePretty(state.selectedDate)} · ${U.formatTime12h(state.selectedTime)}`;
+      els.sumDateTime.style.color = "";
     } else if (state.selectedDate) {
       els.sumDateTime.textContent = `${U.formatDatePretty(state.selectedDate)} (elige hora)`;
+      els.sumDateTime.style.color = "";
     } else {
       els.sumDateTime.textContent = "Sin seleccionar";
+      els.sumDateTime.style.color = "";
     }
 
-    const ready = Boolean(totals.count > 0 && state.selectedDate && state.selectedTime);
+    const ready = Boolean(totals.count > 0 && !unavail && state.selectedDate && state.selectedTime);
     els.submitBookingBtn.disabled = !ready;
 
     // Sticky Bar
