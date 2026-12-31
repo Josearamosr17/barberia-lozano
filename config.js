@@ -41,7 +41,7 @@ window.BARBERIA_APP_CONFIG = {
       id: "srv-corte",
       name: "Corte Clásico / Fade",
       description: "Asesoría, corte a tijera o máquina, perfilado y lavado.",
-      price: 25000,
+      price: 18000,
       duration: 60,
       active: true
     },
@@ -49,7 +49,7 @@ window.BARBERIA_APP_CONFIG = {
       id: "srv-corte-barba",
       name: "Corte + Barba Completa",
       description: "Corte personalizado + diseño de barba con toalla caliente.",
-      price: 40000,
+      price: 22000,
       duration: 90,
       active: true
     },
