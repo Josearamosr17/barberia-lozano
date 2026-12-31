@@ -461,7 +461,7 @@
       serviceName: srv ? srv.name : "Servicio",
       date: document.getElementById("mDate").value,
       time: document.getElementById("mTime").value,
-      price: Number(document.getElementById("mPrice").value) || 0,
+      price: U.parsePriceInput(document.getElementById("mPrice").value),
       duration: Number(document.getElementById("mDuration").value) || 30,
       status: document.getElementById("mStatus").value,
       notes
@@ -514,8 +514,8 @@
               <input type="text" class="input srv-desc" value="${U.escapeHtml(s.description || "")}" />
             </div>
             <div class="form-field">
-              <label>Precio</label>
-              <input type="number" min="0" step="500" class="input srv-price" value="${Number(s.price) || 0}" />
+              <label>Precio (ej. 18000 o 18.000)</label>
+              <input type="text" inputmode="numeric" class="input srv-price" value="${Number(s.price) || 0}" placeholder="18000" />
             </div>
             <div class="form-field">
               <label>Duración (minutos)</label>
@@ -551,7 +551,7 @@
         id: prev.id || "srv-" + Date.now() + "-" + idx,
         name: row.querySelector(".srv-name").value.trim() || "Servicio",
         description: row.querySelector(".srv-desc").value.trim(),
-        price: Number(row.querySelector(".srv-price").value) || 0,
+        price: U.parsePriceInput(row.querySelector(".srv-price").value),
         duration: Number(row.querySelector(".srv-duration").value) || 30,
         active: row.querySelector(".srv-active").checked
       };
@@ -571,21 +571,32 @@
     renderServicesEditor();
   });
 
-  els.saveServicesBtn.addEventListener("click", async () => {
+  async function saveServicesHandler() {
     const updated = collectServicesFromDom();
-    els.saveServicesBtn.disabled = true;
-    els.saveServicesBtn.textContent = "Guardando...";
+    const btns = [els.saveServicesBtn, document.getElementById("saveServicesBtnBottom")].filter(Boolean);
+    btns.forEach((b) => {
+      b.disabled = true;
+      b.textContent = "Guardando...";
+    });
     try {
       state.services = await API.adminSaveServices(state.pin, updated);
       renderServicesEditor();
-      U.showToast("Servicios y precios guardados", "success");
+      U.showToast("✅ Servicios y precios guardados en vivo", "success");
     } catch (err) {
-      U.showToast("Error: " + err.message, "error");
+      U.showToast("Error al guardar servicios: " + err.message, "error");
     } finally {
-      els.saveServicesBtn.disabled = false;
-      els.saveServicesBtn.textContent = "Guardar servicios";
+      btns.forEach((b) => {
+        b.disabled = false;
+        b.textContent = "Guardar servicios";
+      });
     }
-  });
+  }
+
+  els.saveServicesBtn.addEventListener("click", saveServicesHandler);
+  const saveServicesBtnBottom = document.getElementById("saveServicesBtnBottom");
+  if (saveServicesBtnBottom) {
+    saveServicesBtnBottom.addEventListener("click", saveServicesHandler);
+  }
 
   // ---------- Business Config & Hours ----------
   function renderBusinessForm() {
