@@ -3,36 +3,47 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Panel Admin | Barbería Lozano</title>
+  <title>Panel Barbero | Barbería Lozano</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <div class="barber-pole-bar" aria-hidden="true"></div>
+
   <div class="container container-wide">
     <header class="topbar">
       <div class="brand-mark">
-        <span class="brand-icon" aria-hidden="true">💈</span>
-        <span id="adminBrandName">Panel Admin · Barbería Lozano</span>
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/>
+            <line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/>
+            <line x1="8.12" y1="8.12" x2="12" y2="12"/>
+          </svg>
+        </span>
+        <div>
+          <div id="adminBrandName" class="brand-title">Panel Barbero · Barbería Lozano</div>
+          <div class="brand-sub">Control de citas, WhatsApp y Google Calendar</div>
+        </div>
       </div>
       <div class="topbar-actions">
-        <a href="index.html" class="btn btn-secondary btn-sm">Ver página de clientes</a>
-        <button id="logoutBtn" type="button" class="btn btn-ghost btn-sm hidden">Cerrar sesión</button>
+        <a href="index.html" class="btn btn-secondary btn-sm">Ver página cliente</a>
+        <button id="logoutBtn" type="button" class="btn btn-ghost btn-sm hidden">Salir</button>
       </div>
     </header>
 
     <!-- PIN Gate -->
     <section id="pinGate" class="card pin-gate">
-      <div style="font-size:36px; margin-bottom:10px;">🔐</div>
-      <h1 style="margin:0 0 6px; font-size:22px;">Acceso Administrador</h1>
+      <div class="crest-badge" aria-hidden="true">✂️</div>
+      <h1 style="margin:0 0 6px; font-size:24px; font-family:var(--font-display); letter-spacing:0.03em; text-transform:uppercase;">Acceso Barbero</h1>
       <p class="muted" style="margin:0 0 18px; font-size:14px;">
-        Ingresa tu PIN para gestionar citas, precios, ubicación y Google Calendar.<br />
-        <small>(PIN inicial por defecto: <strong>1234</strong> — cámbialo adentro)</small>
+        Ingresa tu PIN para agendar citas de WhatsApp, editar la agenda, precios y horarios.<br />
+        <small>(PIN inicial: <strong>1234</strong> — cámbialo adentro)</small>
       </p>
       <form id="pinForm">
         <div class="form-field" style="margin-bottom:14px;">
-          <input id="pinInput" type="password" inputmode="numeric" class="input" placeholder="Ingresa el PIN" required style="text-align:center; font-size:18px; letter-spacing:0.25em;" />
+          <input id="pinInput" type="password" inputmode="numeric" class="input" placeholder="Ingresa el PIN" required style="text-align:center; font-size:20px; letter-spacing:0.28em;" />
         </div>
         <button type="submit" id="pinSubmitBtn" class="btn btn-primary btn-block">Entrar al Panel</button>
       </form>
@@ -42,10 +53,22 @@
     <main id="adminApp" class="hidden">
       <div id="adminModeBanner" class="mode-banner demo"></div>
 
+      <!-- Quick Action Strip for Barber -->
+      <section class="card quick-barber-strip">
+        <div>
+          <div class="quick-barber-title">¿Te escribieron por WhatsApp o llegó un cliente al local?</div>
+          <div class="muted" style="font-size:13px;">Agéndalo en segundos viendo tus horarios libres reales y guárdalo directo en Google Calendar.</div>
+        </div>
+        <div class="toolbar-group">
+          <button type="button" id="quickWhatsappBookingBtn" class="btn btn-primary">+ Agendar Cita WhatsApp</button>
+          <a href="https://calendar.google.com" target="_blank" rel="noopener" class="btn btn-secondary">📅 Abrir Calendar</a>
+        </div>
+      </section>
+
       <!-- Quick Stats -->
       <section class="stats-grid">
         <div class="stat-card">
-          <div class="stat-label">Citas hoy</div>
+          <div class="stat-label">Turnos hoy</div>
           <div class="stat-value" id="statToday">0</div>
         </div>
         <div class="stat-card">
@@ -64,7 +87,7 @@
 
       <!-- Tabs -->
       <nav class="tabs" role="tablist">
-        <button type="button" class="tab-btn active" data-tab="bookings">📅 Citas</button>
+        <button type="button" class="tab-btn active" data-tab="bookings">📅 Agenda y Citas</button>
         <button type="button" class="tab-btn" data-tab="services">✂️ Servicios y Precios</button>
         <button type="button" class="tab-btn" data-tab="business">📍 Ubicación y Horarios</button>
         <button type="button" class="tab-btn" data-tab="calendar">🔗 Google Calendar y PIN</button>
@@ -124,7 +147,7 @@
               <input id="cfgTagline" type="text" class="input" />
             </div>
             <div class="form-field">
-              <label for="cfgPhone">WhatsApp (con código de país, ej. 573001234567)</label>
+              <label for="cfgPhone">WhatsApp (con código de país, ej. 573234562313)</label>
               <input id="cfgPhone" type="text" class="input" />
             </div>
             <div class="form-field">
@@ -144,7 +167,7 @@
               <input id="cfgMapsUrl" type="url" class="input" placeholder="https://maps.app.goo.gl/..." />
             </div>
             <div class="form-field full">
-              <label for="cfgMapsEmbedUrl">Mapa embebido opcional (pega el iframe o URL de Google Maps → Compartir → Insertar mapa)</label>
+              <label for="cfgMapsEmbedUrl">Mapa embebido (pega el iframe o URL de Google Maps)</label>
               <input id="cfgMapsEmbedUrl" type="text" class="input" placeholder="https://www.google.com/maps/embed?pb=..." />
             </div>
             <div class="form-field">
@@ -189,13 +212,6 @@
           <a href="https://calendar.google.com" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Abrir Google Calendar ↗</a>
         </div>
 
-        <div class="summary-box" style="margin-bottom:24px;">
-          <div style="font-weight:700; margin-bottom:4px;">📌 Recuerda para producción (todos los clientes):</div>
-          <div class="muted" style="font-size:13px;">
-            Guardar la URL arriba la activa en <strong>este navegador</strong>. Para que funcione automáticamente en el celular de todos tus clientes, pega también esa misma URL en el archivo <code>config.js</code> (en el campo <code>SCRIPT_URL</code>) y súbelo a tu repositorio.
-          </div>
-        </div>
-
         <h3 style="margin:0 0 10px; font-size:16px;">Cambiar PIN de Administrador</h3>
         <form id="changePinForm" class="form-grid" style="max-width:440px;">
           <div class="form-field">
@@ -210,11 +226,16 @@
     </main>
   </div>
 
-  <!-- Modal: Create / Edit Booking -->
+  <!-- Floating Quick Add Button for Mobile Barber -->
+  <button type="button" id="fabNewBooking" class="fab-btn hidden" title="Agendar cita manual (WhatsApp)">
+    + Cita WhatsApp
+  </button>
+
+  <!-- Modal: Create / Edit Booking (Enhanced for WhatsApp quick entry) -->
   <div id="bookingModalBackdrop" class="modal-backdrop hidden">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="bookingModalTitle">
       <div class="modal-header">
-        <h3 id="bookingModalTitle">Nueva Cita Manual</h3>
+        <h3 id="bookingModalTitle">Nueva Cita Manual (WhatsApp / Local)</h3>
         <button type="button" id="closeModalBtn" class="btn btn-ghost btn-sm">✕</button>
       </div>
       <form id="modalBookingForm">
@@ -223,23 +244,49 @@
         <div class="form-grid">
           <div class="form-field">
             <label for="mClientName">Nombre del cliente *</label>
-            <input id="mClientName" type="text" class="input" required />
+            <input id="mClientName" type="text" class="input" placeholder="Ej. Juan Pérez" required />
           </div>
           <div class="form-field">
             <label for="mClientPhone">Celular / WhatsApp *</label>
-            <input id="mClientPhone" type="tel" class="input" required />
+            <input id="mClientPhone" type="tel" class="input" placeholder="Ej. 3124567890" required />
           </div>
           <div class="form-field full">
             <label for="mService">Servicio *</label>
             <select id="mService" class="input" required></select>
           </div>
-          <div class="form-field">
-            <label for="mDate">Fecha *</label>
+
+          <div class="form-field full">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+              <label for="mDate" style="margin:0;">Fecha *</label>
+              <div class="toolbar-group">
+                <button type="button" class="btn btn-ghost btn-sm quick-day-btn" data-day-offset="0">Hoy</button>
+                <button type="button" class="btn btn-ghost btn-sm quick-day-btn" data-day-offset="1">Mañana</button>
+                <button type="button" class="btn btn-ghost btn-sm quick-day-btn" data-day-offset="2">Pasado mañana</button>
+              </div>
+            </div>
             <input id="mDate" type="date" class="input" required />
           </div>
+
+          <div class="form-field full">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <label style="margin:0;">Horarios libres en Google Calendar (toca uno o escribe hora abajo)</label>
+              <span id="mSlotsStatus" class="muted" style="font-size:12px;"></span>
+            </div>
+            <div id="mQuickSlots" class="slots-grid" style="max-height:150px; overflow-y:auto; padding:2px;"></div>
+          </div>
+
           <div class="form-field">
-            <label for="mTime">Hora *</label>
+            <label for="mTime">Hora exacta *</label>
             <input id="mTime" type="time" class="input" required />
+          </div>
+          <div class="form-field">
+            <label for="mSource">Canal de reserva</label>
+            <select id="mSource" class="input">
+              <option value="WhatsApp">💬 WhatsApp</option>
+              <option value="Presencial">💈 En la barbería</option>
+              <option value="Llamada">📞 Llamada</option>
+              <option value="Web">🌐 Página web</option>
+            </select>
           </div>
           <div class="form-field">
             <label for="mPrice">Precio</label>
@@ -258,15 +305,30 @@
             </select>
           </div>
           <div class="form-field full">
-            <label for="mNotes">Notas</label>
-            <textarea id="mNotes" class="input" placeholder="Observaciones del corte o del cliente"></textarea>
+            <label for="mNotes">Notas / Referencia de corte</label>
+            <textarea id="mNotes" class="input" placeholder="Ej. Agendado por WhatsApp — fade medio"></textarea>
           </div>
         </div>
         <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
           <button type="button" id="cancelModalBtn" class="btn btn-ghost">Cancelar</button>
-          <button type="submit" id="saveModalBookingBtn" class="btn btn-primary">Guardar cita</button>
+          <button type="submit" id="saveModalBookingBtn" class="btn btn-primary">Guardar en Calendar</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Modal: Post-save WhatsApp Confirmation for Barber -->
+  <div id="waConfirmBackdrop" class="modal-backdrop hidden">
+    <div class="modal" style="max-width:440px; text-align:center;" role="dialog" aria-modal="true">
+      <div class="confirm-icon" style="margin-bottom:10px;">✓</div>
+      <h3 style="margin:0 0 6px;">¡Cita guardada en Google Calendar!</h3>
+      <p id="waConfirmSummary" class="muted" style="font-size:14px; margin:0 0 18px;"></p>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <a id="waSendClientBtn" href="#" target="_blank" rel="noopener" class="btn btn-success btn-block">
+          💬 Enviar confirmación por WhatsApp al cliente
+        </a>
+        <button type="button" id="waCloseBtn" class="btn btn-secondary btn-block">Cerrar y volver a la agenda</button>
+      </div>
     </div>
   </div>
 
