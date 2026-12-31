@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel Admin | Barbería Lozano</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container container-wide">
+    <header class="topbar">
+      <div class="brand-mark">
+        <span class="brand-icon" aria-hidden="true">💈</span>
+        <span id="adminBrandName">Panel Admin · Barbería Lozano</span>
+      </div>
+      <div class="topbar-actions">
+        <a href="index.html" class="btn btn-secondary btn-sm">Ver página de clientes</a>
+        <button id="logoutBtn" type="button" class="btn btn-ghost btn-sm hidden">Cerrar sesión</button>
+      </div>
+    </header>
+
+    <!-- PIN Gate -->
+    <section id="pinGate" class="card pin-gate">
+      <div style="font-size:36px; margin-bottom:10px;">🔐</div>
+      <h1 style="margin:0 0 6px; font-size:22px;">Acceso Administrador</h1>
+      <p class="muted" style="margin:0 0 18px; font-size:14px;">
+        Ingresa tu PIN para gestionar citas, precios, ubicación y Google Calendar.<br />
+        <small>(PIN inicial por defecto: <strong>1234</strong> — cámbialo adentro)</small>
+      </p>
+      <form id="pinForm">
+        <div class="form-field" style="margin-bottom:14px;">
+          <input id="pinInput" type="password" inputmode="numeric" class="input" placeholder="Ingresa el PIN" required style="text-align:center; font-size:18px; letter-spacing:0.25em;" />
+        </div>
+        <button type="submit" id="pinSubmitBtn" class="btn btn-primary btn-block">Entrar al Panel</button>
+      </form>
+    </section>
+
+    <!-- Admin App -->
+    <main id="adminApp" class="hidden">
+      <div id="adminModeBanner" class="mode-banner demo"></div>
+
+      <!-- Quick Stats -->
+      <section class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Citas hoy</div>
+          <div class="stat-value" id="statToday">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Próximas confirmadas</div>
+          <div class="stat-value" id="statUpcoming">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Estimado hoy</div>
+          <div class="stat-value" id="statRevenueToday">$0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Google Calendar</div>
+          <div class="stat-value" id="statSync" style="font-size:16px; padding-top:6px;">Local</div>
+        </div>
+      </section>
+
+      <!-- Tabs -->
+      <nav class="tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="bookings">📅 Citas</button>
+        <button type="button" class="tab-btn" data-tab="services">✂️ Servicios y Precios</button>
+        <button type="button" class="tab-btn" data-tab="business">📍 Ubicación y Horarios</button>
+        <button type="button" class="tab-btn" data-tab="calendar">🔗 Google Calendar y PIN</button>
+      </nav>
+
+      <!-- TAB 1: BOOKINGS -->
+      <section id="tab-bookings" class="card">
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <button type="button" class="btn btn-secondary btn-sm filter-range-btn" data-range="today">Hoy</button>
+            <button type="button" class="btn btn-secondary btn-sm filter-range-btn" data-range="upcoming">Próximas</button>
+            <button type="button" class="btn btn-secondary btn-sm filter-range-btn" data-range="all">Todas</button>
+            <input type="date" id="filterDate" class="input" style="width:auto; padding:6px 10px;" aria-label="Filtrar por fecha" />
+            <input type="search" id="filterSearch" class="input" placeholder="Buscar cliente o celular..." style="width:200px; padding:7px 10px;" />
+          </div>
+          <div class="toolbar-group">
+            <button type="button" id="refreshBtn" class="btn btn-ghost btn-sm">↻ Actualizar</button>
+            <button type="button" id="newBookingBtn" class="btn btn-primary btn-sm">+ Nueva Cita Manual</button>
+          </div>
+        </div>
+
+        <div id="bookingsList" class="booking-list">
+          <div class="empty-state">Cargando citas...</div>
+        </div>
+      </section>
+
+      <!-- TAB 2: SERVICES -->
+      <section id="tab-services" class="card hidden">
+        <div class="toolbar">
+          <div>
+            <h2 style="margin:0; font-size:18px;">Servicios y Precios</h2>
+            <p class="muted" style="margin:2px 0 0; font-size:13px;">Agrega o edita los cortes, precios y duración que ven tus clientes.</p>
+          </div>
+          <div class="toolbar-group">
+            <button type="button" id="addServiceBtn" class="btn btn-secondary btn-sm">+ Agregar servicio</button>
+            <button type="button" id="saveServicesBtn" class="btn btn-primary btn-sm">Guardar servicios</button>
+          </div>
+        </div>
+        <div id="servicesEditorList" class="booking-list"></div>
+      </section>
+
+      <!-- TAB 3: BUSINESS & HOURS -->
+      <section id="tab-business" class="card hidden">
+        <h2 style="margin:0 0 14px; font-size:18px;">Datos del Negocio, Ubicación y Horarios</h2>
+        <form id="businessForm">
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="cfgBusinessName">Nombre de la barbería</label>
+              <input id="cfgBusinessName" type="text" class="input" required />
+            </div>
+            <div class="form-field">
+              <label for="cfgBarberName">Nombre del barbero</label>
+              <input id="cfgBarberName" type="text" class="input" />
+            </div>
+            <div class="form-field full">
+              <label for="cfgTagline">Frase corta / Eslogan</label>
+              <input id="cfgTagline" type="text" class="input" />
+            </div>
+            <div class="form-field">
+              <label for="cfgPhone">WhatsApp (con código de país, ej. 573001234567)</label>
+              <input id="cfgPhone" type="text" class="input" />
+            </div>
+            <div class="form-field">
+              <label for="cfgCurrency">Símbolo de moneda (ej. $)</label>
+              <input id="cfgCurrency" type="text" class="input" />
+            </div>
+            <div class="form-field">
+              <label for="cfgAddress">Dirección física</label>
+              <input id="cfgAddress" type="text" class="input" />
+            </div>
+            <div class="form-field">
+              <label for="cfgCity">Ciudad / Barrio / Referencia</label>
+              <input id="cfgCity" type="text" class="input" />
+            </div>
+            <div class="form-field full">
+              <label for="cfgMapsUrl">Enlace de Google Maps (botón "Cómo llegar")</label>
+              <input id="cfgMapsUrl" type="url" class="input" placeholder="https://maps.app.goo.gl/..." />
+            </div>
+            <div class="form-field full">
+              <label for="cfgMapsEmbedUrl">Mapa embebido opcional (pega el iframe o URL de Google Maps → Compartir → Insertar mapa)</label>
+              <input id="cfgMapsEmbedUrl" type="text" class="input" placeholder="https://www.google.com/maps/embed?pb=..." />
+            </div>
+            <div class="form-field">
+              <label for="cfgSlotInterval">Intervalo entre citas (minutos)</label>
+              <select id="cfgSlotInterval" class="input">
+                <option value="15">Cada 15 minutos</option>
+                <option value="30">Cada 30 minutos</option>
+                <option value="45">Cada 45 minutos</option>
+                <option value="60">Cada 60 minutos</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="cfgAdvanceDays">Días máximos de anticipación</label>
+              <input id="cfgAdvanceDays" type="number" min="3" max="90" class="input" />
+            </div>
+          </div>
+
+          <h3 style="margin:22px 0 8px; font-size:16px;">Horarios de atención</h3>
+          <div id="hoursEditor"></div>
+
+          <div style="margin-top:18px;">
+            <button type="submit" id="saveBusinessBtn" class="btn btn-primary">Guardar configuración</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- TAB 4: GOOGLE CALENDAR & PIN -->
+      <section id="tab-calendar" class="card hidden">
+        <h2 style="margin:0 0 8px; font-size:18px;">Conexión con Google Calendar (Gratis)</h2>
+        <p class="muted" style="margin:0 0 16px; font-size:14px;">
+          Conecta el <strong>Google Apps Script</strong> del Gmail de la barbería para que cada cita creada, editada o cancelada se sincronice automáticamente con Google Calendar y Google Sheets.
+        </p>
+
+        <div class="form-field" style="margin-bottom:12px;">
+          <label for="scriptUrlInput">URL de la Web App de Google Apps Script</label>
+          <input id="scriptUrlInput" type="url" class="input" placeholder="https://script.google.com/macros/s/.../exec" />
+        </div>
+        <div class="toolbar-group" style="margin-bottom:20px;">
+          <button type="button" id="testScriptBtn" class="btn btn-secondary btn-sm">Probar conexión</button>
+          <button type="button" id="saveScriptBtn" class="btn btn-primary btn-sm">Guardar y conectar</button>
+          <button type="button" id="clearScriptBtn" class="btn btn-ghost btn-sm">Volver a Modo Demo</button>
+          <a href="https://calendar.google.com" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Abrir Google Calendar ↗</a>
+        </div>
+
+        <div class="summary-box" style="margin-bottom:24px;">
+          <div style="font-weight:700; margin-bottom:4px;">📌 Recuerda para producción (todos los clientes):</div>
+          <div class="muted" style="font-size:13px;">
+            Guardar la URL arriba la activa en <strong>este navegador</strong>. Para que funcione automáticamente en el celular de todos tus clientes, pega también esa misma URL en el archivo <code>config.js</code> (en el campo <code>SCRIPT_URL</code>) y súbelo a tu repositorio.
+          </div>
+        </div>
+
+        <h3 style="margin:0 0 10px; font-size:16px;">Cambiar PIN de Administrador</h3>
+        <form id="changePinForm" class="form-grid" style="max-width:440px;">
+          <div class="form-field">
+            <label for="newPinInput">Nuevo PIN (mín. 4 dígitos)</label>
+            <input id="newPinInput" type="password" inputmode="numeric" minlength="4" class="input" required />
+          </div>
+          <div class="form-field" style="justify-content:flex-end;">
+            <button type="submit" class="btn btn-secondary">Actualizar PIN</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal: Create / Edit Booking -->
+  <div id="bookingModalBackdrop" class="modal-backdrop hidden">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="bookingModalTitle">
+      <div class="modal-header">
+        <h3 id="bookingModalTitle">Nueva Cita Manual</h3>
+        <button type="button" id="closeModalBtn" class="btn btn-ghost btn-sm">✕</button>
+      </div>
+      <form id="modalBookingForm">
+        <input type="hidden" id="mBookingId" />
+        <input type="hidden" id="mCalendarEventId" />
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="mClientName">Nombre del cliente *</label>
+            <input id="mClientName" type="text" class="input" required />
+          </div>
+          <div class="form-field">
+            <label for="mClientPhone">Celular / WhatsApp *</label>
+            <input id="mClientPhone" type="tel" class="input" required />
+          </div>
+          <div class="form-field full">
+            <label for="mService">Servicio *</label>
+            <select id="mService" class="input" required></select>
+          </div>
+          <div class="form-field">
+            <label for="mDate">Fecha *</label>
+            <input id="mDate" type="date" class="input" required />
+          </div>
+          <div class="form-field">
+            <label for="mTime">Hora *</label>
+            <input id="mTime" type="time" class="input" required />
+          </div>
+          <div class="form-field">
+            <label for="mPrice">Precio</label>
+            <input id="mPrice" type="number" min="0" step="500" class="input" required />
+          </div>
+          <div class="form-field">
+            <label for="mDuration">Duración (min)</label>
+            <input id="mDuration" type="number" min="10" max="240" step="5" class="input" required />
+          </div>
+          <div class="form-field full">
+            <label for="mStatus">Estado</label>
+            <select id="mStatus" class="input">
+              <option value="confirmada">Confirmada (visible en Google Calendar)</option>
+              <option value="completada">Completada</option>
+              <option value="cancelada">Cancelada (libera horario en Calendar)</option>
+            </select>
+          </div>
+          <div class="form-field full">
+            <label for="mNotes">Notas</label>
+            <textarea id="mNotes" class="input" placeholder="Observaciones del corte o del cliente"></textarea>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+          <button type="button" id="cancelModalBtn" class="btn btn-ghost">Cancelar</button>
+          <button type="submit" id="saveModalBookingBtn" class="btn btn-primary">Guardar cita</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="config.js"></script>
+  <script src="api.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
