@@ -182,7 +182,10 @@
           <div id="dateStrip" class="date-strip" role="listbox" aria-label="Próximos días"></div>
 
           <div class="date-picker-row">
-            <strong id="selectedDateLabel" style="font-size:14.5px;">Selecciona un día</strong>
+            <div class="selected-date-wrap">
+              <strong id="selectedDateLabel" style="font-size:14.5px;">Selecciona un día</strong>
+              <span id="dateUnavailableBadge" class="date-unavailable-badge hidden">⛔ FECHA NO DISPONIBLE PARA SELECCIONAR</span>
+            </div>
             <span id="slotsStatus" class="muted" style="font-size:13px;"></span>
           </div>
 
