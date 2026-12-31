@@ -1489,6 +1489,76 @@ textarea.input {
   border-bottom: 1px solid var(--border);
 }
 
+/* Barber Icon Picker Grid (Admin Services) */
+.icon-picker-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin: 12px 0 8px;
+  display: block;
+}
+
+.icon-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+  gap: 7px;
+}
+
+.icon-pick-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 4px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: rgba(15, 16, 20, 0.7);
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 10.5px;
+  line-height: 1.15;
+  text-align: center;
+  transition: all 0.14s ease;
+}
+
+.icon-pick-btn:hover {
+  border-color: rgba(212, 163, 89, 0.5);
+  color: var(--text);
+}
+
+.icon-pick-btn.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  box-shadow: 0 0 0 1px rgba(212, 163, 89, 0.35);
+}
+
+/* Blocked / Vacation Dates List (Admin) */
+.blocked-dates-box {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px dashed rgba(212, 163, 89, 0.3);
+}
+
+.blocked-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.blocked-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 13px;
+  border-radius: 10px;
+  background: rgba(240, 101, 101, 0.08);
+  border: 1px solid rgba(240, 101, 101, 0.28);
+  font-size: 13.5px;
+}
+
 .footer {
   margin-top: 28px;
   text-align: center;
