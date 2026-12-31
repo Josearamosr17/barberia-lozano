@@ -22,7 +22,7 @@ window.BARBERIA_APP_CONFIG = {
     mapsEmbedUrl: "https://maps.google.com/maps?q=Cra.+24d+%2342a-136,+Asturias,+Cali,+Valle+del+Cauca&t=&z=16&ie=UTF8&iwloc=&output=embed",
     currency: "$",
     currencyLocale: "es-CO",
-    slotInterval: 30, // minutos entre horarios disponibles
+    slotInterval: 60, // minutos entre horarios disponibles (hora a hora)
     advanceDays: 21,  // cuántos días hacia adelante se puede reservar
     adminPin: "1234",
     hours: {
@@ -42,7 +42,7 @@ window.BARBERIA_APP_CONFIG = {
       name: "Corte Clásico / Fade",
       description: "Asesoría, corte a tijera o máquina, perfilado y lavado.",
       price: 25000,
-      duration: 30,
+      duration: 60,
       active: true
     },
     {
@@ -50,7 +50,7 @@ window.BARBERIA_APP_CONFIG = {
       name: "Corte + Barba Completa",
       description: "Corte personalizado + diseño de barba con toalla caliente.",
       price: 40000,
-      duration: 60,
+      duration: 90,
       active: true
     },
     {
@@ -64,9 +64,9 @@ window.BARBERIA_APP_CONFIG = {
     {
       id: "srv-nino",
       name: "Corte Niño",
-      description: "Corte cómodo y rápido para menores de 12 años.",
+      description: "Corte cómodo y dedicado para menores de 12 años.",
       price: 20000,
-      duration: 30,
+      duration: 60,
       active: true
     },
     {
