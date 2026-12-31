@@ -25,6 +25,115 @@
   const DAY_SHORT = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
   const MONTH_SHORT = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 
+  // Biblioteca de 14 íconos vectoriales de barbería para servicios
+  const BARBER_ICONS = [
+    {
+      id: "scissors",
+      label: "Tijeras",
+      svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>'
+    },
+    {
+      id: "clipper",
+      label: "Máquina",
+      svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="14" rx="3"/><path d="M8 7V4h8v3"/><line x1="10" y1="4" x2="10" y2="2"/><line x1="12" y1="4" x2="12" y2="2"/><line x1="14" y1="4" x2="14" y2="2"/><circle cx="12" cy="13" r="1.5"/><line x1="10" y1="17" x2="14" y2="17"/></svg>'
+    },
+    {
+      id: "razor",
+      label: "Navaja",
+      svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13 L18 5 L20 9 L7 16 Z"/><path d="M7 16 L19 20"/><circle cx="6.5" cy="14.5" r="0.8" fill="currentColor"/></svg>'
+    },
+    {
+      id: "beard",
+      label: "Barba",
+      svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10c0 6 3.5 11 8 11s8-5 8-11"/><path d="M4 10c2 0 3 1.5 5 1.5S11 10 12 10s1 1.5 3 1.5S18 10 20 10"/><path d="M8.5 14.5c1 .8 2.2 1.2 3.5 1.2s2.5-.4 3.5-1.2"/></svg>'
+    },
+    {
+      id: "pole",
+      label: "Poste Combo",
+      svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="5" width="8" height="14" rx="1"/><path d="M7 5h10M7 19h10M10 3h4M10 21h4"/><line x1="8" y1="9" x2="16" y2="6"/><line x1="8" y1="14" x2="16" y2="11"/><line x1="8" y1="18" x2="16" y2="15"/></svg>'
+    },
+    {
+      id: "mustache",
+      label: "Bigote",
+      svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11c-1.5-2.5-5-2.5-6.5 0-1 1.7-2.5 2-3.5 1.2.6 3 3.4 4.3 6.2 3 1.4-.6 2.6-.6 3.8 0 1.2-.6 2.4-.6 3.8 0 2.8 1.3 5.6 0 6.2-3-1 .8-2.5.5-3.5-1.2-1.5-2.5-5-2.5-6.5 0Z"/></svg>'
+    },
+    {
+      id: "comb",
+      label: "Peine",
+      svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="4" rx="1.5"/><line x1="6" y1="11" x2="6" y2="17"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/><line x1="18" y1="11" x2="18" y2="17"/></svg>'
+    },
+    {
+      id: "blade",
+      label: "Cuchilla / Cejas",
+      svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="2"/><circle cx="12" cy="12" r="2"/><line x1="7" y1="12" x2="9" y2="12"/><line x1="15" y1="12" x2="17" y2="12"/></svg>'
+    },
+    {
+      id: "brush",
+      label: "Brocha",
+      svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 11c-1-3-1-6 4-6s5 3 4 6"/><path d="M7 11h10l-1 4H8l-1-4Z"/><path d="M9 15h6l1 5H8l1-5Z"/></svg>'
+    },
+    {
+      id: "mask",
+      label: "Mascarilla",
+      svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10a7 7 0 0 1 14 0v3a7 7 0 0 1-14 0v-3Z"/><circle cx="9.5" cy="11" r="1"/><circle cx="14.5" cy="11" r="1"/><path d="M9.5 15.5c1.5 1 3.5 1 5 0"/></svg>'
+    },
+    {
+      id: "towel",
+      label: "Toalla Spa",
+      svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h12v7a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-7Z"/><path d="M9 8c0-1.5 1-2.5 1-4M12 8c0-1.5 1-2.5 1-4M15 8c0-1.5 1-2.5 1-4"/><line x1="6" y1="16" x2="18" y2="16"/></svg>'
+    },
+    {
+      id: "spray",
+      label: "Loción / Tinte",
+      svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7h5v3H9z"/><path d="M8 10h7l2 3v7a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-7l2-3Z"/><path d="M14 5h4M16 5v2"/><line x1="5" y1="6" x2="7" y2="6"/></svg>'
+    },
+    {
+      id: "crown",
+      label: "VIP",
+      svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l2-9 5 4 2-6 2 6 5-4 2 9H3Z"/><line x1="4" y1="20" x2="20" y2="20"/></svg>'
+    },
+    {
+      id: "star",
+      label: "Diseño / Líneas",
+      svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>'
+    }
+  ];
+
+  function inferIconId(serviceName) {
+    const n = String(serviceName || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+    if (n.includes("barba") && n.includes("corte")) return "pole";
+    if (n.includes("barba") || n.includes("afeit")) return "razor";
+    if (n.includes("ceja")) return "blade";
+    if (n.includes("nino") || n.includes("kid")) return "comb";
+    if (n.includes("mascar") || n.includes("facial")) return "mask";
+    if (n.includes("tinte") || n.includes("color") || n.includes("hidrat")) return "spray";
+    if (n.includes("vip") || n.includes("premium")) return "crown";
+    if (n.includes("fade") || n.includes("degrad")) return "clipper";
+    return "scissors";
+  }
+
+  function renderBarberIcon(iconId, fallbackName) {
+    const targetId = iconId || inferIconId(fallbackName);
+    const found = BARBER_ICONS.find((i) => i.id === targetId) || BARBER_ICONS[0];
+    return found.svg;
+  }
+
+  function getBlockedDateInfo(dateStr, config) {
+    if (!dateStr || !config || !Array.isArray(config.blockedDates)) return null;
+    for (const item of config.blockedDates) {
+      if (!item || !item.start) continue;
+      const start = String(item.start).slice(0, 10);
+      const end = String(item.end || item.start).slice(0, 10);
+      if (dateStr >= start && dateStr <= end) {
+        return { start, end, reason: item.reason || "Vacaciones / No disponible" };
+      }
+    }
+    return null;
+  }
+
   function deepClone(obj) {
     return JSON.parse(JSON.stringify(obj));
   }
@@ -564,11 +673,16 @@
     }
   };
 
+  window.BarberiaIcons = BARBER_ICONS;
   window.BarberiaAPI = API;
   window.BarberiaUtils = {
     DAY_NAMES,
     DAY_SHORT,
     MONTH_SHORT,
+    BARBER_ICONS,
+    inferIconId,
+    renderBarberIcon,
+    getBlockedDateInfo,
     formatDateISO,
     parseDateISO,
     addDays,
