@@ -154,15 +154,19 @@
             <line x1="86" y1="20" x2="34" y2="65"/><line x1="86" y1="80" x2="34" y2="35"/>
           </svg>
           <div class="card-header">
-            <h2 class="step-title">
-              <span class="step-num">1</span>
-              Carta de Servicios
-            </h2>
+            <div>
+              <h2 class="step-title">
+                <span class="step-num">1</span>
+                Carta de Servicios
+              </h2>
+              <div class="muted" style="font-size:12.5px; margin-top:3px;">Puedes seleccionar uno o varios servicios (evitamos cobros repetidos automáticamente).</div>
+            </div>
             <span class="muted" style="font-size:13px;" id="servicesCount"></span>
           </div>
           <div id="servicesGrid" class="services-menu">
             <div class="empty-state">Cargando carta de servicios...</div>
           </div>
+          <div id="selectedServicesBar" class="selected-services-bar hidden"></div>
         </section>
 
         <!-- Step 2: Date & Time (Grouped by Morning/Afternoon/Evening) -->
