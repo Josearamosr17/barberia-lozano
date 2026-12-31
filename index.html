@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agenda tu Cita | Barbería Lozano</title>
+  <meta name="description" content="Reserva tu cita en línea en pocos segundos. Consulta servicios, precios, ubicación y horarios disponibles." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand-mark">
+        <span class="brand-icon" aria-hidden="true">💈</span>
+        <span id="topBrandName">Barbería Lozano</span>
+      </div>
+      <div class="topbar-actions">
+        <a href="#ubicacion" class="btn btn-ghost btn-sm">Ubicación</a>
+        <a href="admin.html" class="btn btn-secondary btn-sm">Admin</a>
+      </div>
+    </header>
+
+    <div id="modeBanner" class="mode-banner demo hidden"></div>
+
+    <!-- Hero -->
+    <section class="hero">
+      <div id="openStatusPill" class="status-pill">
+        <span class="status-dot"></span>
+        <span id="openStatusText">Cargando horario...</span>
+      </div>
+      <h1 id="heroTitle">Barbería Lozano</h1>
+      <p id="heroTagline" class="hero-subtitle">Cortes clásicos, fades precisos y barba impecable.</p>
+
+      <div class="hero-meta">
+        <span class="hero-meta-item">📍 <span id="heroAddress">Cargando dirección...</span></span>
+        <span class="hero-meta-item">✂️ <span id="heroBarber">Barbero Principal</span></span>
+      </div>
+
+      <div class="hero-buttons">
+        <a href="#agendar" class="btn btn-primary">Agendar cita ahora</a>
+        <a id="heroMapsBtn" href="#" target="_blank" rel="noopener" class="btn btn-secondary">Cómo llegar</a>
+        <a id="heroWhatsappBtn" href="#" target="_blank" rel="noopener" class="btn btn-ghost">WhatsApp</a>
+      </div>
+    </section>
+
+    <!-- Booking Flow -->
+    <main id="agendar">
+      <div id="bookingFlow">
+        <!-- Step 1: Service -->
+        <section class="card">
+          <div class="card-header">
+            <h2 class="step-title">
+              <span class="step-num">1</span>
+              Elige tu servicio
+            </h2>
+            <span class="muted" style="font-size:13px;" id="servicesCount"></span>
+          </div>
+          <div id="servicesGrid" class="services-grid">
+            <div class="empty-state">Cargando servicios...</div>
+          </div>
+        </section>
+
+        <!-- Step 2: Date & Time -->
+        <section class="card">
+          <div class="card-header">
+            <h2 class="step-title">
+              <span class="step-num">2</span>
+              Elige fecha y hora
+            </h2>
+            <input type="date" id="datePicker" class="input" style="width:auto; padding:7px 10px;" aria-label="Elegir fecha" />
+          </div>
+
+          <div id="dateStrip" class="date-strip" role="listbox" aria-label="Próximos días"></div>
+
+          <div class="date-picker-row">
+            <strong id="selectedDateLabel" style="font-size:14px;">Selecciona un día</strong>
+            <span id="slotsStatus" class="muted" style="font-size:13px;"></span>
+          </div>
+
+          <div id="slotsGrid" class="slots-grid">
+            <div class="empty-state" style="grid-column:1/-1;">Selecciona primero un servicio y una fecha.</div>
+          </div>
+        </section>
+
+        <!-- Step 3: Client Info -->
+        <section class="card">
+          <div class="card-header">
+            <h2 class="step-title">
+              <span class="step-num">3</span>
+              Tus datos para confirmar
+            </h2>
+          </div>
+
+          <form id="bookingForm">
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="clientName">Nombre completo *</label>
+                <input id="clientName" type="text" class="input" placeholder="Ej. Carlos Mendoza" required autocomplete="name" />
+              </div>
+              <div class="form-field">
+                <label for="clientPhone">Celular / WhatsApp *</label>
+                <input id="clientPhone" type="tel" class="input" placeholder="Ej. 300 123 4567" required autocomplete="tel" />
+              </div>
+              <div class="form-field full">
+                <label for="clientNotes">Nota opcional (estilo, referencia, etc.)</label>
+                <textarea id="clientNotes" class="input" placeholder="Ej. Fade medio con tijera arriba"></textarea>
+              </div>
+            </div>
+
+            <div class="summary-box" id="bookingSummary">
+              <div class="summary-row">
+                <span>Servicio</span>
+                <strong id="sumService">Sin seleccionar</strong>
+              </div>
+              <div class="summary-row">
+                <span>Fecha y hora</span>
+                <strong id="sumDateTime">Sin seleccionar</strong>
+              </div>
+              <div class="summary-row">
+                <span>Duración aprox.</span>
+                <strong id="sumDuration">—</strong>
+              </div>
+              <div class="summary-row">
+                <span>Total a pagar en barbería</span>
+                <strong id="sumPrice" style="color:var(--accent-strong);">—</strong>
+              </div>
+            </div>
+
+            <button type="submit" id="submitBookingBtn" class="btn btn-primary btn-block" disabled>
+              Confirmar mi cita
+            </button>
+          </form>
+        </section>
+      </div>
+
+      <!-- Confirmation View -->
+      <section id="confirmationView" class="card confirmation-card hidden">
+        <div class="confirm-icon">✓</div>
+        <h2 style="margin:0 0 6px;">¡Cita reservada con éxito!</h2>
+        <p class="muted" style="margin:0 0 18px;">
+          Tu espacio quedó agendado y sincronizado. Te esperamos puntual.
+        </p>
+
+        <div class="summary-box" style="text-align:left; max-width:460px; margin:0 auto;">
+          <div class="summary-row"><span>Código</span><strong id="confId"></strong></div>
+          <div class="summary-row"><span>Cliente</span><strong id="confClient"></strong></div>
+          <div class="summary-row"><span>Servicio</span><strong id="confService"></strong></div>
+          <div class="summary-row"><span>Fecha</span><strong id="confDate"></strong></div>
+          <div class="summary-row"><span>Hora</span><strong id="confTime"></strong></div>
+          <div class="summary-row"><span>Valor</span><strong id="confPrice" style="color:var(--accent-strong);"></strong></div>
+          <div class="summary-row"><span>Dirección</span><strong id="confAddress"></strong></div>
+        </div>
+
+        <div class="confirm-actions">
+          <a id="addToGcalBtn" href="#" target="_blank" rel="noopener" class="btn btn-primary">
+            📅 Agregar a mi Google Calendar
+          </a>
+          <a id="sendWhatsappConfirmBtn" href="#" target="_blank" rel="noopener" class="btn btn-success">
+            💬 Enviar por WhatsApp
+          </a>
+          <button type="button" id="bookAnotherBtn" class="btn btn-secondary">
+            Agendar otra cita
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Location & Hours -->
+    <section id="ubicacion" class="card">
+      <div class="card-header">
+        <h2 class="step-title">📍 Ubicación y Horarios</h2>
+      </div>
+      <div class="info-grid">
+        <div>
+          <h3 style="margin:0 0 8px; font-size:15px;">Dirección</h3>
+          <p id="locAddress" style="margin:0 0 4px; font-weight:600;"></p>
+          <p id="locCity" class="muted" style="margin:0 0 14px; font-size:14px;"></p>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <a id="locMapsBtn" href="#" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">
+              Abrir en Google Maps
+            </a>
+            <a id="locWhatsappBtn" href="#" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">
+              Escribir al WhatsApp
+            </a>
+          </div>
+          <iframe id="mapEmbed" class="map-frame hidden" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Mapa de ubicación"></iframe>
+        </div>
+        <div>
+          <h3 style="margin:0 0 8px; font-size:15px;">Horarios de atención</h3>
+          <ul id="hoursList" class="hours-list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span id="footerName">Barbería Lozano</span> · Reservas en línea ·
+      <a href="admin.html">Acceso Administrador</a>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="config.js"></script>
+  <script src="api.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
